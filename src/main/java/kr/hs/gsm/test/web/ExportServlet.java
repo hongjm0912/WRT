@@ -22,7 +22,7 @@ import kr.hs.gsm.test.api.XlsxWriter;
 
 /**
  * 반·학년 현황 엑셀 출력 (교사) - teacher/classStatus.jsp 의 [엑셀 출력] 링크
- *   GET /export/classStatus.xlsx?grade=&classNo=&semester=2026-2&sort=number|volunteer|merit|demerit
+ *   GET /export/classStatus.xlsx?grade=&classNo=&semester=2026-2&sort=number|volunteer|volunteerAsc
  */
 @WebServlet(name = "ClassStatusExportServlet", urlPatterns = "/export/*")
 public class ExportServlet extends HttpServlet {
@@ -64,12 +64,11 @@ public class ExportServlet extends HttpServlet {
 
 		//③ DAO 조회 → 엑셀 행
 		ArrayList<StudentSummaryDTO> list = new UserDAO().getClassStatus(grade, classNo, semester, sort);
-		List<String> headers = Arrays.asList("학년", "반", "번호", "이름", "봉사시간", "봉사(분)", "달성률(%)", "상점", "벌점");
+		List<String> headers = Arrays.asList("학년", "반", "번호", "이름", "봉사시간", "봉사(분)", "달성률(%)");
 		List<List<Object>> rows = new ArrayList<List<Object>>();
 		for(StudentSummaryDTO s : list) {
 			rows.add(Arrays.<Object>asList(s.getGrade(), s.getClassNo(), s.getStudentNo(), s.getName(),
-					formatMinutes(s.getVolunteerMinutes()), s.getVolunteerMinutes(), rate(s.getVolunteerMinutes()),
-					s.getMeritTotal(), s.getDemeritTotal()));
+					formatMinutes(s.getVolunteerMinutes()), s.getVolunteerMinutes(), rate(s.getVolunteerMinutes())));
 		}
 
 		//④ 다운로드 응답

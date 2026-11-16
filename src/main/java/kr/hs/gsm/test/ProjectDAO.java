@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * DB 접속/해제 공통 클래스.
- * UserDAO, VolunteerDAO, PointDAO 가 상속해서 사용한다.
+ * UserDAO, VolunteerDAO 가 상속해서 사용한다.
  */
 public class ProjectDAO {
 	protected Connection conn;

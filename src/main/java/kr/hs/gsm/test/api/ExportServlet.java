@@ -12,15 +12,12 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import kr.hs.gsm.test.PointDAO;
-import kr.hs.gsm.test.PointDTO;
 import kr.hs.gsm.test.VolunteerDAO;
 import kr.hs.gsm.test.VolunteerDTO;
 
 /**
  * 엑셀 출력 API (교사)
  *   GET /api/v1/exports/volunteers.xlsx   필터는 GET /volunteers 와 동일
- *   GET /api/v1/exports/points.xlsx       필터는 GET /points 와 동일 (studentId, semester)
  */
 @WebServlet("/api/v1/exports/*")
 public class ExportServlet extends ApiServlet {
@@ -29,8 +26,7 @@ public class ExportServlet extends ApiServlet {
 	private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 	private static final java.util.Map<String, String> STATUS_KO = java.util.Map.of(
-			"DRAFT", "임시저장", "SUBMITTED", "제출", "APPROVED", "승인", "REJECTED", "반려",
-			"ACTIVE", "유효", "CANCELED", "취소", "MERIT", "상점", "DEMERIT", "벌점");
+			"DRAFT", "임시저장", "SUBMITTED", "제출", "APPROVED", "승인", "REJECTED", "반려");
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -53,17 +49,8 @@ public class ExportServlet extends ApiServlet {
 				}
 				break;
 			}
-			case "points.xlsx": {
-				title = "상벌점기록";
-				headers = Arrays.asList("ID", "학생", "학기", "구분", "항목", "점수", "메모", "부여교사", "상태", "취소사유", "부여일시");
-				for(PointDTO p : new PointDAO().getPointList(longParam(req, "studentId"), strParam(req, "semester"))) {
-					rows.add(Arrays.<Object>asList(p.getId(), p.getStudentName(), p.getSemester(), ko(p.getItemType()), p.getItemName(),
-							p.getScore(), p.getMemo(), p.getTeacherName(), ko(p.getStatus()), p.getCancelReason(), p.getCreatedAt()));
-				}
-				break;
-			}
 			default:
-				throw ApiException.notFound("volunteers.xlsx 또는 points.xlsx 만 지원합니다.");
+				throw ApiException.notFound("volunteers.xlsx 만 지원합니다.");
 		}
 
 		String fileName = title + "_" + LocalDate.now() + ".xlsx";

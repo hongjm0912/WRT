@@ -17,7 +17,7 @@ import kr.hs.gsm.test.VolunteerSearchDTO;
 
 /**
  * GET /api/v1/stats?grade&class - 통계 (교사)
- *   응답: 학생 수, 승인 봉사 시간 합계·평균, 상점·벌점 합계, 봉사 상태별 건수, 학생별 요약
+ *   응답: 학생 수, 승인 봉사 시간 합계·평균, 봉사 상태별 건수, 학생별 요약
  */
 @WebServlet("/api/v1/stats")
 public class StatsServlet extends ApiServlet {
@@ -30,11 +30,9 @@ public class StatsServlet extends ApiServlet {
 		Integer classNo = intParam(req, "class");
 
 		List<StudentSummaryDTO> students = new UserDAO().getSummaryList(grade, classNo);
-		int minutes = 0, merit = 0, demerit = 0;
+		int minutes = 0;
 		for(StudentSummaryDTO s : students) {
 			minutes += s.getVolunteerMinutes();
-			merit += s.getMeritTotal();
-			demerit += s.getDemeritTotal();
 		}
 
 		VolunteerSearchDTO search = new VolunteerSearchDTO();
@@ -52,8 +50,6 @@ public class StatsServlet extends ApiServlet {
 		body.put("studentCount", students.size());
 		body.put("volunteerMinutesTotal", minutes);
 		body.put("volunteerMinutesAvg", students.isEmpty() ? 0 : Math.round(minutes * 10.0 / students.size()) / 10.0);
-		body.put("meritTotal", merit);
-		body.put("demeritTotal", demerit);
 		body.put("volunteerStatusCounts", statusCounts);
 		body.put("students", students);
 		json(resp, 200, body);

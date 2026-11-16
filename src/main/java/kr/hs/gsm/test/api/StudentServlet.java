@@ -12,8 +12,8 @@ import kr.hs.gsm.test.UserDTO;
 
 /**
  * 학생 API
- *   GET /api/v1/students?grade&class&q      학생 목록 (일괄 부여 대상 필터)   교사
- *   GET /api/v1/students/{id}/summary       봉사 누적·상점·벌점 합계          본인·교사
+ *   GET /api/v1/students?grade&class&q      학생 목록 (학년·반·이름 검색)     교사
+ *   GET /api/v1/students/{id}/summary       승인 봉사 누적(분)               본인·교사
  */
 @WebServlet(urlPatterns = {"/api/v1/students", "/api/v1/students/*"})
 public class StudentServlet extends ApiServlet {

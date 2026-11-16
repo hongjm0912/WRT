@@ -13,8 +13,8 @@ import kr.hs.gsm.test.UserDAO;
 import kr.hs.gsm.test.UserDTO;
 
 /**
- * GET /api/v1/me - 내 정보, 역할, 상점·벌점 합계 (권한: 전체 - 로그인 필요)
- *   교사는 합계가 null
+ * GET /api/v1/me - 내 정보, 역할, 승인 봉사 누적(분) (권한: 전체 - 로그인 필요)
+ *   교사는 누적이 null
  */
 @WebServlet("/api/v1/me")
 public class MeServlet extends ApiServlet {
@@ -37,8 +37,7 @@ public class MeServlet extends ApiServlet {
 		body.put("grade", user.getGrade());
 		body.put("class", user.getClassNo());
 		body.put("number", user.getStudentNo());
-		body.put("meritTotal", summary == null ? null : summary.getMeritTotal());
-		body.put("demeritTotal", summary == null ? null : summary.getDemeritTotal());
+		body.put("volunteerMinutes", summary == null ? null : summary.getVolunteerMinutes());
 		json(resp, 200, body);
 	}//doGet()
 

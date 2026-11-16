@@ -13,18 +13,14 @@ public class UserDAO extends ProjectDAO {
 		+ "to_char(created_at, 'YYYY-MM-DD HH24:MI:SS') as created_at "
 		+ "from users u ";
 
-	//승인 봉사 누적, 유효 상점·벌점 합계
+	//승인 봉사 누적 (분)
 	private static final String SELECT_SUMMARY =
-		  "select u.id, u.name, "
+		  "select u.id, u.name, u.grade, u.class_no, u.student_no, "
 		+ "nvl((select sum(v.minutes) from volunteers v "
-		+ "     where v.student_id = u.id and v.status = 'APPROVED'), 0) as volunteer_minutes, "
-		+ "nvl((select sum(p.score) from points p join point_items i on i.id = p.item_id "
-		+ "     where p.student_id = u.id and p.status = 'ACTIVE' and i.type = 'MERIT'), 0) as merit_total, "
-		+ "nvl((select sum(p.score) from points p join point_items i on i.id = p.item_id "
-		+ "     where p.student_id = u.id and p.status = 'ACTIVE' and i.type = 'DEMERIT'), 0) as demerit_total "
+		+ "     where v.student_id = u.id and v.status = 'APPROVED'), 0) as volunteer_minutes "
 		+ "from users u ";
 
-	//학생 검색 조건 (alias u 기준) - PointDAO 의 필터 부여에서도 사용
+	//학생 검색 조건 (alias u 기준)
 	static String studentWhere(Integer grade, Integer classNo, String q, List<Object> params) {
 		StringBuilder where = new StringBuilder("where u.role = 'STUDENT' ");
 		if(grade != null) {
@@ -61,8 +57,9 @@ public class UserDAO extends ProjectDAO {
 		dto.setStudentId(rs.getLong("id"));
 		dto.setName(rs.getString("name"));
 		dto.setVolunteerMinutes(rs.getInt("volunteer_minutes"));
-		dto.setMeritTotal(rs.getInt("merit_total"));
-		dto.setDemeritTotal(rs.getInt("demerit_total"));
+		dto.setGrade(getIntOrNull(rs, "grade"));
+		dto.setClassNo(getIntOrNull(rs, "class_no"));
+		dto.setStudentNo(getIntOrNull(rs, "student_no"));
 		return dto;
 	}//toSummary()
 
@@ -197,8 +194,7 @@ public class UserDAO extends ProjectDAO {
 
 	//반·학년 현황 (teacher/classStatus.jsp, /export/classStatus.xlsx)
 	//  봉사: 승인 건 + 봉사일이 해당 학기 안 (3~8월 1학기, 9월~다음 해 2월 2학기)
-	//  상벌점: 유효 건 + POINTS.SEMESTER = 학기, 상점·벌점 따로 합계
-	//  sort: number(학년·반·번호, 기본) / volunteer / merit / demerit (많은 순)
+	//  sort: number(학년·반·번호, 기본) / volunteer(봉사 많은 순) / volunteerAsc(봉사 적은 순)
 	public ArrayList<StudentSummaryDTO> getClassStatus(Integer grade, Integer classNo, String semester, String sort) {
 		ArrayList<StudentSummaryDTO> list = new ArrayList<StudentSummaryDTO>();
 		if(semester == null || !semester.matches("\\d{4}-[12]")) return list;
@@ -209,23 +205,16 @@ public class UserDAO extends ProjectDAO {
 
 		String order;
 		if("volunteer".equals(sort)) order = "volunteer_minutes desc, ";
-		else if("merit".equals(sort)) order = "merit_total desc, ";
-		else if("demerit".equals(sort)) order = "demerit_total desc, ";
+		else if("volunteerAsc".equals(sort)) order = "volunteer_minutes asc, ";
 		else order = "";
 
 		List<Object> params = new ArrayList<Object>();
 		params.add(from);
 		params.add(to);
-		params.add(semester);
-		params.add(semester);
 		String sql = "select u.id, u.name, u.grade, u.class_no, u.student_no, "
 				   + "nvl((select sum(v.minutes) from volunteers v "
 				   + "     where v.student_id = u.id and v.status = 'APPROVED' "
-				   + "     and v.vol_date >= to_date(?, 'YYYY-MM-DD') and v.vol_date < to_date(?, 'YYYY-MM-DD')), 0) as volunteer_minutes, "
-				   + "nvl((select sum(p.score) from points p join point_items i on i.id = p.item_id "
-				   + "     where p.student_id = u.id and p.status = 'ACTIVE' and p.semester = ? and i.type = 'MERIT'), 0) as merit_total, "
-				   + "nvl((select sum(p.score) from points p join point_items i on i.id = p.item_id "
-				   + "     where p.student_id = u.id and p.status = 'ACTIVE' and p.semester = ? and i.type = 'DEMERIT'), 0) as demerit_total "
+				   + "     and v.vol_date >= to_date(?, 'YYYY-MM-DD') and v.vol_date < to_date(?, 'YYYY-MM-DD')), 0) as volunteer_minutes "
 				   + "from users u "
 				   + studentWhere(grade, classNo, null, params)
 				   + "order by " + order + "u.grade, u.class_no, u.student_no";
@@ -234,13 +223,7 @@ public class UserDAO extends ProjectDAO {
 			ps = conn.prepareStatement(sql);
 			bind(ps, params);
 			rs = ps.executeQuery();
-			while(rs.next()) {
-				StudentSummaryDTO dto = toSummary(rs);
-				dto.setGrade(getIntOrNull(rs, "grade"));
-				dto.setClassNo(getIntOrNull(rs, "class_no"));
-				dto.setStudentNo(getIntOrNull(rs, "student_no"));
-				list.add(dto);
-			}
+			while(rs.next()) list.add(toSummary(rs));
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getClassStatus() Exception!!!");
