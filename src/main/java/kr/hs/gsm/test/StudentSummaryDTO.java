@@ -7,6 +7,28 @@ public class StudentSummaryDTO {
 	private int volunteerMinutes;	//승인된 봉사 누적(분)
 	private int meritTotal;			//유효 상점 합계
 	private int demeritTotal;		//유효 벌점 합계
+	private Integer grade;			//학년 (반·학년 현황)
+	private Integer classNo;		//반
+	private Integer studentNo;		//번호
+
+	public Integer getGrade() {
+		return grade;
+	}
+	public void setGrade(Integer grade) {
+		this.grade = grade;
+	}
+	public Integer getClassNo() {
+		return classNo;
+	}
+	public void setClassNo(Integer classNo) {
+		this.classNo = classNo;
+	}
+	public Integer getStudentNo() {
+		return studentNo;
+	}
+	public void setStudentNo(Integer studentNo) {
+		this.studentNo = studentNo;
+	}
 
 	public long getStudentId() {
 		return studentId;

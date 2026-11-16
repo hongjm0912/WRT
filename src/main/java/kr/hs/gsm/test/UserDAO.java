@@ -195,4 +195,59 @@ public class UserDAO extends ProjectDAO {
 		return list;
 	}//getSummaryList()
 
+	//반·학년 현황 (teacher/classStatus.jsp, /export/classStatus.xlsx)
+	//  봉사: 승인 건 + 봉사일이 해당 학기 안 (3~8월 1학기, 9월~다음 해 2월 2학기)
+	//  상벌점: 유효 건 + POINTS.SEMESTER = 학기, 상점·벌점 따로 합계
+	//  sort: number(학년·반·번호, 기본) / volunteer / merit / demerit (많은 순)
+	public ArrayList<StudentSummaryDTO> getClassStatus(Integer grade, Integer classNo, String semester, String sort) {
+		ArrayList<StudentSummaryDTO> list = new ArrayList<StudentSummaryDTO>();
+		if(semester == null || !semester.matches("\\d{4}-[12]")) return list;
+		int year = Integer.parseInt(semester.substring(0, 4));
+		boolean first = semester.endsWith("-1");
+		String from = first ? year + "-03-01" : year + "-09-01";
+		String to = first ? year + "-09-01" : (year + 1) + "-03-01";	//미포함 (다음 날짜 전까지)
+
+		String order;
+		if("volunteer".equals(sort)) order = "volunteer_minutes desc, ";
+		else if("merit".equals(sort)) order = "merit_total desc, ";
+		else if("demerit".equals(sort)) order = "demerit_total desc, ";
+		else order = "";
+
+		List<Object> params = new ArrayList<Object>();
+		params.add(from);
+		params.add(to);
+		params.add(semester);
+		params.add(semester);
+		String sql = "select u.id, u.name, u.grade, u.class_no, u.student_no, "
+				   + "nvl((select sum(v.minutes) from volunteers v "
+				   + "     where v.student_id = u.id and v.status = 'APPROVED' "
+				   + "     and v.vol_date >= to_date(?, 'YYYY-MM-DD') and v.vol_date < to_date(?, 'YYYY-MM-DD')), 0) as volunteer_minutes, "
+				   + "nvl((select sum(p.score) from points p join point_items i on i.id = p.item_id "
+				   + "     where p.student_id = u.id and p.status = 'ACTIVE' and p.semester = ? and i.type = 'MERIT'), 0) as merit_total, "
+				   + "nvl((select sum(p.score) from points p join point_items i on i.id = p.item_id "
+				   + "     where p.student_id = u.id and p.status = 'ACTIVE' and p.semester = ? and i.type = 'DEMERIT'), 0) as demerit_total "
+				   + "from users u "
+				   + studentWhere(grade, classNo, null, params)
+				   + "order by " + order + "u.grade, u.class_no, u.student_no";
+		try {
+			conn = getConn();
+			ps = conn.prepareStatement(sql);
+			bind(ps, params);
+			rs = ps.executeQuery();
+			while(rs.next()) {
+				StudentSummaryDTO dto = toSummary(rs);
+				dto.setGrade(getIntOrNull(rs, "grade"));
+				dto.setClassNo(getIntOrNull(rs, "class_no"));
+				dto.setStudentNo(getIntOrNull(rs, "student_no"));
+				list.add(dto);
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+			System.out.println("getClassStatus() Exception!!!");
+		} finally {
+			dbClose();
+		}
+		return list;
+	}//getClassStatus()
+
 }//class

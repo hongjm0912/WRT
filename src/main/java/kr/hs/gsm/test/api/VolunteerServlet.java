@@ -241,7 +241,12 @@ public class VolunteerServlet extends ApiServlet {
 
 	//업로드 폴더: web.xml 의 UPLOAD_DIR, 없으면 {사용자 홈}/wrt-upload
 	private Path uploadDir() throws IOException {
-		String configured = getServletContext().getInitParameter("UPLOAD_DIR");
+		return uploadDir(getServletContext());
+	}
+
+	//증빙 미리보기(web.VolunteerFileServlet)에서도 사용
+	public static Path uploadDir(jakarta.servlet.ServletContext context) throws IOException {
+		String configured = context.getInitParameter("UPLOAD_DIR");
 		Path dir = (configured == null || configured.isBlank())
 				? Paths.get(System.getProperty("user.home"), "wrt-upload")
 				: Paths.get(configured);
