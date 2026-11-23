@@ -24,7 +24,8 @@
 | DTO / DAO | 완료 | 화면에서 바로 호출할 수 있음 |
 | JSON API (`/api/v1/...`) | 완료 | 로그인, 봉사 CRUD, 승인·반려, 명단 업로드, 통계, 엑셀 |
 | 기능 2 봉사 승인함 | 완료 | `teacher/volunteerInbox.jsp` |
-| 기능 4 반·학년 현황 | 백엔드 완료 | `UserDAO.getClassStatus()`, `/export/classStatus.xlsx`. 화면 `classStatus.jsp`는 아직 없음 |
+| 기능 4 반·학년 현황 | 완료 | `/teacher/status`(HomeServlet) → `teacher/classStatus.jsp`, 엑셀 `/export/classStatus.xlsx` |
+| 명단 설정 | 완료 | `/teacher/settings`(HomeServlet) → `teacher/settings.jsp`, CSV 업로드 `/user/import`(UserServlet) |
 | `login.jsp` | 완료 | 구글 로그인 버튼 → `/api/v1/auth/google` → 역할별 홈. `logout.jsp` 포함 |
 | `nav.jsp` 역할별 메뉴 | 완료 | 학생·교사·비로그인별 메뉴, header/footer 공통 스타일 |
 | 기능 1 봉사 등록 화면 | 아직 없음 | DAO와 API는 있음 |
@@ -49,10 +50,13 @@ src/main/java/kr/hs/gsm/test/
   VolunteerDAO.java         봉사 기록, 승인·반려, 증빙 파일
   *DTO.java                 UserDTO, VolunteerDTO, VolunteerFileDTO, VolunteerSearchDTO, StudentSummaryDTO
   api/                      JSON API 서블릿 (/api/v1/...)
-  web/                      화면용 서블릿 (증빙 미리보기, 엑셀 다운로드)
+  UserCsvParser.java        명단 CSV 읽기 (명단 설정 화면과 API 공용)
+  web/                      화면용 서블릿 (증빙 미리보기, 엑셀 다운로드, HomeServlet, UserServlet)
 src/main/webapp/
   index.jsp, header.jsp, nav.jsp, footer.jsp
-  teacher/volunteerInbox.jsp
+  teacher/volunteerInbox.jsp, teacher/classStatus.jsp, teacher/settings.jsp
+  css/ui.css                 교사 화면 UI 컴포넌트 스타일 (카드, 통계, 테이블, 배지, 드로어, 모달 등)
+  WEB-INF/tags/ui/*.tag     JSP 태그 컴포넌트 (<ui:stat>, <ui:badge>, <ui:person>, <ui:progress>, <ui:empty>, <ui:icon>, <ui:pageTitle>)
   WEB-INF/web.xml, WEB-INF/lib/
 deploy/                     서버 설정·배포 스크립트
 .github/workflows/deploy.yml  main 푸시 시 자동 배포
