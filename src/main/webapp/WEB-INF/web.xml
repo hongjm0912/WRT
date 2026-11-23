@@ -20,6 +20,29 @@
     <param-value>false</param-value>
   </context-param>
 
+  <!-- DataGSM OAuth 로그인. DATAGSM_CLIENT_SECRET 은 여기 적지 말고 서버 환경변수로만 설정 (환경변수가 이 값보다 우선) -->
+  <context-param>
+    <param-name>DATAGSM_CLIENT_ID</param-name>
+    <param-value>0ea4c557-7a1b-4a78-a841-6b21f7ce3eab</param-value>
+  </context-param>
+  <context-param>
+    <param-name>DATAGSM_REDIRECT_URI</param-name>
+    <param-value>https://vscode.https.gsmsv.site/auth/datagsm/callback</param-value>
+  </context-param>
+  <!-- 아래 3개 주소는 공식 문서로 확인되지 않은 값. 로그인이 안 되면 DataGSM 문서와 맞춰 수정 -->
+  <context-param>
+    <param-name>DATAGSM_AUTHORIZE_URL</param-name>
+    <param-value>https://oauth.data.hellogsm.kr/v1/oauth/authorize</param-value>
+  </context-param>
+  <context-param>
+    <param-name>DATAGSM_TOKEN_URL</param-name>
+    <param-value>https://oauth.data.hellogsm.kr/v1/oauth/token</param-value>
+  </context-param>
+  <context-param>
+    <param-name>DATAGSM_USERINFO_URL</param-name>
+    <param-value>https://oauth-userinfo.data.hellogsm.kr/v1/oauth/userinfo</param-value>
+  </context-param>
+
   <!-- 증빙 파일 저장 폴더 (비우면 {사용자 홈}/wrt-upload) -->
   <context-param>
     <param-name>UPLOAD_DIR</param-name>
