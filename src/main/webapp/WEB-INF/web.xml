@@ -29,18 +29,18 @@
     <param-name>DATAGSM_REDIRECT_URI</param-name>
     <param-value>https://vscode.https.gsmsv.site/auth/datagsm/callback</param-value>
   </context-param>
-  <!-- 아래 3개 주소는 공식 문서로 확인되지 않은 값. 로그인이 안 되면 DataGSM 문서와 맞춰 수정 -->
+  <!-- 아래 3개 주소는 DataGSM OIDC 디스커버리(https://oauth.data.hellogsm.kr/.well-known/openid-configuration) 값 -->
   <context-param>
     <param-name>DATAGSM_AUTHORIZE_URL</param-name>
-    <param-value>https://oauth.data.hellogsm.kr/v1/oauth/authorize</param-value>
+    <param-value>https://oauth.authorization.datagsm.kr/v1/oauth/authorize</param-value>
   </context-param>
   <context-param>
     <param-name>DATAGSM_TOKEN_URL</param-name>
-    <param-value>https://oauth.data.hellogsm.kr/v1/oauth/token</param-value>
+    <param-value>https://oauth.authorization.datagsm.kr/v1/oauth/token</param-value>
   </context-param>
   <context-param>
     <param-name>DATAGSM_USERINFO_URL</param-name>
-    <param-value>https://oauth-userinfo.data.hellogsm.kr/v1/oauth/userinfo</param-value>
+    <param-value>https://oauth.resource.datagsm.kr/userinfo</param-value>
   </context-param>
 
   <!-- 증빙 파일 저장 폴더 (비우면 {사용자 홈}/wrt-upload) -->
