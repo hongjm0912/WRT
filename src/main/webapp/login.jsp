@@ -53,6 +53,11 @@
 		<h2>로그인</h2>
 		<p>학교 구글 계정<%= domain != null && !domain.isBlank() ? "(@" + esc(domain) + ")" : "" %>으로 로그인하세요.</p>
 
+		<% if(request.getParameter("error") != null) { %>
+		<p style="color:#c0392b;"><%= esc(request.getParameter("error")) %></p>
+		<% } %>
+		<p><a href="<%= ctx %>/auth/datagsm" style="display:inline-block; padding:10px 24px; background:#000; color:#fff; text-decoration:none; border-radius:4px;">DataGSM으로 로그인</a></p>
+
 		<% if(googleReady) { %>
 		<div id="google-btn"></div>
 		<% } else { %>
