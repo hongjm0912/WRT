@@ -28,7 +28,7 @@
 | 명단 설정 | 완료 | `/teacher/settings`(HomeServlet) → `teacher/settings.jsp`, CSV 업로드 `/user/import`(UserServlet) |
 | `login.jsp` | 완료 | 구글 로그인 버튼 → `/api/v1/auth/google` → 역할별 홈. `logout.jsp` 포함 |
 | `nav.jsp` 역할별 메뉴 | 완료 | 학생·교사·비로그인별 메뉴, header/footer 공통 스타일 |
-| 기능 1 봉사 등록 화면 | 아직 없음 | DAO와 API는 있음 |
+| 기능 1 봉사 등록 화면 | 완료 | `student/volunteerForm.jsp`(등록·상세·수정·삭제, 증빙 3개), `student/myVolunteers.jsp`(상태 탭별 내역) |
 | 기능 3 학생 홈 화면 | 완료 | `student/home.jsp` (학기 필터, 달성률 링, 최근 기록 5건) |
 | 서버 배포 | 중단 | 아래 "배포" 참고 |
 
@@ -101,13 +101,17 @@ deploy/                     서버 설정·배포 스크립트
 | `VolunteerDAO.updateVolunteer(dto)` | 본인의 `DRAFT` 건만 수정, 수정 건수 반환 |
 | `VolunteerDAO.insertFile(dto)`, `getFileList(volunteerId)`, `getFile(fileId)` | 증빙 파일 |
 | `VolunteerDAO.bulkApprove(ids, 교사id)`, `bulkReject(ids, 교사id, 사유)` | 일괄 승인·반려. 한 트랜잭션이고 `SUBMITTED` 건만 처리, 처리 건수 반환 |
+| `VolunteerDAO.deleteVolunteer(id, 학생id)` | 본인 `DRAFT` 건만 DELETE (증빙 행은 ON DELETE CASCADE), 삭제 건수 반환 |
+| `VolunteerDAO.deleteFile(파일id, 봉사id, 학생id)` | 본인 `DRAFT` 건의 증빙 1개 삭제 |
+| `VolunteerDAO.getDayMinutes(학생id, "YYYY-MM-DD", 제외할 봉사id)` | 같은 날 봉사 합계(분, 반려 건 제외) — 480분 초과 경고용 |
 | `UserDAO.getStudentSummary(학생id)` | 승인 봉사 누적(분) — 학생 홈 |
 | `UserDAO.getStudentList(학년, 반, 검색어)` | 학생 목록 |
 | `UserDAO.getClassStatus(학년, 반, "2026-2", 정렬)` | 반·학년 현황. 정렬은 `number`(기본) / `volunteer`(많은 순) / `volunteerAsc`(적은 순) |
 
-아직 없는 기능:
-- 임시저장 건 삭제(`DELETE ... WHERE status='DRAFT'`): DAO 메서드가 아직 없어서 기능 1에서 추가해야 합니다.
-- 같은 날 480분 초과 확인 쿼리도 아직 없습니다.
+기능 1 참고:
+- `student/volunteerForm.jsp`는 증빙 파일을 직접 받기 때문에 `web.xml`에 `<multipart-config>`(1개 10MB)와 함께 등록되어 있습니다.
+- 같은 날 합계가 480분을 넘는 제출은 바로 제출하지 않고 임시저장한 뒤 경고합니다. 확인 체크 후 다시 제출하면 제출됩니다.
+- 반려된 기록은 상세 화면의 [다시 작성](`volunteerForm.jsp?copy=봉사id`)으로 내용을 복사해 새로 등록합니다.
 
 ### 표시 규칙 (사양서)
 

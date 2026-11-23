@@ -381,4 +381,68 @@ public class VolunteerDAO extends ProjectDAO {
 		return list;
 	}//getFileList()
 
+	//임시저장 건 삭제 (student/volunteerForm.jsp) - 본인 + DRAFT 일 때만 실제 DELETE, 삭제 건수 반환
+	//증빙 파일 행은 ON DELETE CASCADE 로 함께 삭제된다 (디스크 파일은 화면에서 지움)
+	public int deleteVolunteer(long id, long studentId) {
+		int result = 0;
+		String sql = "delete from volunteers where id = ? and student_id = ? and status = 'DRAFT'";
+		try {
+			conn = getConn();
+			ps = conn.prepareStatement(sql);
+			ps.setLong(1, id);
+			ps.setLong(2, studentId);
+			result = ps.executeUpdate();
+		} catch (Exception e) {
+			e.printStackTrace();
+			System.out.println("deleteVolunteer() Exception!!!");
+		} finally {
+			dbClose();
+		}
+		return result;
+	}//deleteVolunteer()
+
+	//증빙 파일 1건 삭제 (임시저장 건 수정 화면) - 해당 봉사 건이 본인 DRAFT 일 때만, 삭제 건수 반환
+	public int deleteFile(long fileId, long volunteerId, long studentId) {
+		int result = 0;
+		String sql = "delete from volunteer_files where id = ? and volunteer_id = ? "
+				   + "and exists (select 1 from volunteers v where v.id = ? and v.student_id = ? and v.status = 'DRAFT')";
+		try {
+			conn = getConn();
+			ps = conn.prepareStatement(sql);
+			ps.setLong(1, fileId);
+			ps.setLong(2, volunteerId);
+			ps.setLong(3, volunteerId);
+			ps.setLong(4, studentId);
+			result = ps.executeUpdate();
+		} catch (Exception e) {
+			e.printStackTrace();
+			System.out.println("deleteFile() Exception!!!");
+		} finally {
+			dbClose();
+		}
+		return result;
+	}//deleteFile()
+
+	//제출 전 확인 - 같은 날 기존 봉사 합계(분). 반려 건과 수정 중인 자기 자신(excludeId)은 뺀다 (규칙 4: 480분 초과 경고)
+	public int getDayMinutes(long studentId, String volDate, long excludeId) {
+		int result = 0;
+		String sql = "select nvl(sum(minutes), 0) from volunteers "
+				   + "where student_id = ? and vol_date = to_date(?, 'YYYY-MM-DD') and status <> 'REJECTED' and id <> ?";
+		try {
+			conn = getConn();
+			ps = conn.prepareStatement(sql);
+			ps.setLong(1, studentId);
+			ps.setString(2, volDate);
+			ps.setLong(3, excludeId);
+			rs = ps.executeQuery();
+			if(rs.next()) result = rs.getInt(1);
+		} catch (Exception e) {
+			e.printStackTrace();
+			System.out.println("getDayMinutes() Exception!!!");
+		} finally {
+			dbClose();
+		}
+		return result;
+	}//getDayMinutes()
+
 }//class

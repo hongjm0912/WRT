@@ -49,6 +49,21 @@
     <param-value></param-value>
   </context-param>
 
+  <!-- 봉사 등록 화면(기능 1)은 JSP 에서 증빙 파일을 직접 받으므로 multipart 설정과 함께 등록 (1개 10MB, 요청 전체 35MB) -->
+  <servlet>
+    <servlet-name>volunteerForm</servlet-name>
+    <jsp-file>/student/volunteerForm.jsp</jsp-file>
+    <multipart-config>
+      <max-file-size>10485760</max-file-size>
+      <max-request-size>36700160</max-request-size>
+      <file-size-threshold>1048576</file-size-threshold>
+    </multipart-config>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>volunteerForm</servlet-name>
+    <url-pattern>/student/volunteerForm.jsp</url-pattern>
+  </servlet-mapping>
+
   <!-- 세션 쿠키: JS 접근 차단, 30분 -->
   <session-config>
     <session-timeout>30</session-timeout>
