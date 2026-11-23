@@ -96,10 +96,12 @@ public class DataGsmAuthServlet extends HttpServlet {
 			return;
 		}
 
+		JsonElement profile;
 		String email;
 		try {
 			String token = exchangeToken(req, code, verifier);
-			email = fetchEmail(token);
+			profile = fetchProfile(token);
+			email = find(profile, "email");
 		} catch (Exception e) {
 			e.printStackTrace();
 			String detail = String.valueOf(e.getMessage());
@@ -111,10 +113,29 @@ public class DataGsmAuthServlet extends HttpServlet {
 			return;
 		}
 
-		UserDTO user = new UserDAO().getUserByEmail(email);
+		UserDAO dao = new UserDAO();
+		UserDTO user = dao.getUserByEmail(email);
 		if(user == null) {
-			fail(req, resp, "등록되지 않은 사용자입니다. 명단에 있는 계정으로 로그인하세요.");
-			return;
+			//처음 로그인하는 학교 계정은 학생으로 자동 등록 (교사 권한은 DB에서 직접 지정)
+			String domain = cfg("ALLOWED_DOMAIN");
+			if(!domain.isEmpty() && !email.toLowerCase().endsWith("@" + domain.toLowerCase())) {
+				fail(req, resp, domain + " 계정으로만 로그인할 수 있습니다.");
+				return;
+			}
+			UserDTO fresh = new UserDTO();
+			fresh.setEmail(email);
+			String name = find(profile, "name");
+			fresh.setName(name == null || name.isBlank() ? email.substring(0, email.indexOf('@')) : name);
+			fresh.setRole(ApiServlet.ROLE_STUDENT);
+			fresh.setGrade(toInt(find(profile, "grade")));
+			fresh.setClassNo(toInt(find(profile, "classNum", "classNo", "class_no", "class")));
+			fresh.setStudentNo(toInt(find(profile, "number", "studentNo", "student_no")));
+			dao.importUsers(java.util.List.of(fresh));
+			user = new UserDAO().getUserByEmail(email);
+			if(user == null) {
+				fail(req, resp, "계정을 등록하지 못했습니다. 관리자에게 문의하세요.");
+				return;
+			}
 		}
 
 		//세션 고정 공격 방지: 기존 세션을 버리고 새로 발급
@@ -144,14 +165,19 @@ public class DataGsmAuthServlet extends HttpServlet {
 		return token;
 	}//exchangeToken()
 
-	private String fetchEmail(String token) throws Exception {
+	private static Integer toInt(String s) {
+		if(s == null) return null;
+		try { return Integer.valueOf(s.trim()); } catch (NumberFormatException e) { return null; }
+	}
+
+	private JsonElement fetchProfile(String token) throws Exception {
 		HttpRequest request = HttpRequest.newBuilder(URI.create(cfg("DATAGSM_USERINFO_URL")))
 				.timeout(Duration.ofSeconds(5))
 				.header("Authorization", "Bearer " + token).GET().build();
 		HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
 		if(response.statusCode() / 100 != 2) throw new IOException("userinfo " + response.statusCode() + " " + response.body());
-		return find(JsonParser.parseString(response.body()), "email");
-	}//fetchEmail()
+		return JsonParser.parseString(response.body());
+	}//fetchProfile()
 
 	//JSON 안(중첩 포함)에서 이름이 맞는 첫 문자열 값 찾기 (응답이 {data:{...}} 로 감싸져도 동작)
 	private String find(JsonElement e, String... names) {
