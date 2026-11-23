@@ -123,18 +123,19 @@ public class DataGsmAuthServlet extends HttpServlet {
 				? "/teacher/volunteerInbox.jsp" : "/student/home.jsp"));
 	}//callback()
 
-	//code → access token (application/x-www-form-urlencoded)
+	//code → access token (JSON 본문)
 	private String exchangeToken(HttpServletRequest req, String code, String verifier) throws Exception {
-		String body = "grant_type=authorization_code"
-				+ "&code=" + enc(code)
-				+ "&redirect_uri=" + enc(redirectUri(req))
-				+ "&client_id=" + enc(cfg("DATAGSM_CLIENT_ID"))
-				+ "&client_secret=" + enc(cfg("DATAGSM_CLIENT_SECRET"))
-				+ "&code_verifier=" + enc(verifier == null ? "" : verifier);
+		JsonObject json = new JsonObject();
+		json.addProperty("grant_type", "authorization_code");
+		json.addProperty("code", code);
+		json.addProperty("redirect_uri", redirectUri(req));
+		json.addProperty("client_id", cfg("DATAGSM_CLIENT_ID"));
+		json.addProperty("client_secret", cfg("DATAGSM_CLIENT_SECRET"));
+		if(verifier != null) json.addProperty("code_verifier", verifier);
 		HttpRequest request = HttpRequest.newBuilder(URI.create(cfg("DATAGSM_TOKEN_URL")))
 				.timeout(Duration.ofSeconds(5))
-				.header("Content-Type", "application/x-www-form-urlencoded")
-				.POST(HttpRequest.BodyPublishers.ofString(body)).build();
+				.header("Content-Type", "application/json")
+				.POST(HttpRequest.BodyPublishers.ofString(json.toString())).build();
 		HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
 		if(response.statusCode() / 100 != 2) throw new IOException("token " + response.statusCode() + " " + response.body());
 		String token = find(JsonParser.parseString(response.body()), "access_token", "accessToken");
