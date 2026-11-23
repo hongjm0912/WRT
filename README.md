@@ -25,10 +25,10 @@
 | JSON API (`/api/v1/...`) | 완료 | 로그인, 봉사 CRUD, 승인·반려, 명단 업로드, 통계, 엑셀 |
 | 기능 2 봉사 승인함 | 완료 | `teacher/volunteerInbox.jsp` |
 | 기능 4 반·학년 현황 | 백엔드 완료 | `UserDAO.getClassStatus()`, `/export/classStatus.xlsx`. 화면 `classStatus.jsp`는 아직 없음 |
-| `login.jsp` | 아직 없음 | 지금은 API로만 로그인할 수 있음 (아래 "로컬 테스트" 참고) |
-| `nav.jsp` 역할별 메뉴 | 아직 없음 | 지금은 "홈으로" 링크 하나뿐 |
+| `login.jsp` | 완료 | 구글 로그인 버튼 → `/api/v1/auth/google` → 역할별 홈. `logout.jsp` 포함 |
+| `nav.jsp` 역할별 메뉴 | 완료 | 학생·교사·비로그인별 메뉴, header/footer 공통 스타일 |
 | 기능 1 봉사 등록 화면 | 아직 없음 | DAO와 API는 있음 |
-| 기능 3 학생 홈 화면 | 아직 없음 | `UserDAO.getStudentSummary()` 사용 |
+| 기능 3 학생 홈 화면 | 완료 | `student/home.jsp` (학기 필터, 달성률 링, 최근 기록 5건) |
 | 서버 배포 | 중단 | 아래 "배포" 참고 |
 
 ## 개발 환경
