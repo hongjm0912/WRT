@@ -102,7 +102,8 @@ public class DataGsmAuthServlet extends HttpServlet {
 			email = fetchEmail(token);
 		} catch (Exception e) {
 			e.printStackTrace();
-			fail(req, resp, "DataGSM 인증 서버와 통신하지 못했습니다.");
+			String detail = String.valueOf(e.getMessage());
+			fail(req, resp, "DataGSM 인증 서버와 통신하지 못했습니다. (" + detail.substring(0, Math.min(200, detail.length())) + ")");
 			return;
 		}
 		if(email == null) {
