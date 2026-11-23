@@ -71,6 +71,17 @@ jobs:
           USER: ${{ secrets.DEPLOY_USER }}
         run: scp -i ~/.ssh/deploy_key -P "$PORT" -o BatchMode=yes ROOT.war "$USER@$HOST:/tmp/ROOT.war"
 
+      - name: DataGSM 시크릿을 서버 app.env 에 반영 (다음 단계에서 Tomcat 재시작)
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          DATAGSM_CLIENT_SECRET: ${{ secrets.DATAGSM_CLIENT_SECRET }}
+        run: |
+          if [ -z "$DATAGSM_CLIENT_SECRET" ]; then echo "DATAGSM_CLIENT_SECRET 이 없어 건너뜁니다."; exit 0; fi
+          printf '%s' "$DATAGSM_CLIENT_SECRET" | ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$USER@$HOST" \
+            'read -r s; sudo sed -i "/^DATAGSM_CLIENT_SECRET=/d" /etc/wrt/app.env; echo "DATAGSM_CLIENT_SECRET=$s" | sudo tee -a /etc/wrt/app.env >/dev/null'
+
       - name: Deploy (교체 → 재시작 → 헬스체크, 실패 시 롤백)
         env:
           HOST: ${{ secrets.DEPLOY_HOST }}
