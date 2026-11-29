@@ -73,10 +73,11 @@
 	request.setCharacterEncoding("UTF-8");
 	VolunteerDAO dao = new VolunteerDAO();
 
-	// ② 승인·반려 처리 (POST)
+	// ② 승인·반려·승인 취소 처리 (POST)
+	//   approve: 제출됨 → 승인 / reject: 제출됨 → 반려 / cancel: 승인 → 반려 (승인 취소, 사유 필수)
 	String action = request.getParameter("action");
 	String msg = "";
-	if("POST".equals(request.getMethod()) && ("approve".equals(action) || "reject".equals(action))) {
+	if("POST".equals(request.getMethod()) && ("approve".equals(action) || "reject".equals(action) || "cancel".equals(action))) {
 		List<Long> ids = new ArrayList<Long>();
 		String[] volIds = request.getParameterValues("volIds");
 		if(volIds != null) {
@@ -92,12 +93,15 @@
 			msg = "한 번에 최대 " + MAX_BULK + "건까지 처리할 수 있습니다. (선택 " + ids.size() + "건)";
 		} else if("approve".equals(action)) {
 			int result = dao.bulkApprove(ids, loginUser.getId());
-			msg = "승인 " + result + "건 완료" + (ids.size() > result ? " / 처리 안 됨 " + (ids.size() - result) + "건 (이미 처리된 기록)" : "");
+			msg = "승인 " + result + "건 완료" + (ids.size() > result ? " / 처리 안 됨 " + (ids.size() - result) + "건 (제출됨 상태가 아닌 기록)" : "");
 		} else if(!has(rejectReason)) {
-			msg = "반려 사유를 입력하세요.";
-		} else {
+			msg = ("cancel".equals(action) ? "승인 취소" : "반려") + " 사유를 입력하세요.";
+		} else if("reject".equals(action)) {
 			int result = dao.bulkReject(ids, loginUser.getId(), rejectReason);
-			msg = "반려 " + result + "건 완료" + (ids.size() > result ? " / 처리 안 됨 " + (ids.size() - result) + "건 (이미 처리된 기록)" : "");
+			msg = "반려 " + result + "건 완료" + (ids.size() > result ? " / 처리 안 됨 " + (ids.size() - result) + "건 (제출됨 상태가 아닌 기록)" : "");
+		} else {
+			int result = dao.cancelApproval(ids, loginUser.getId(), rejectReason);
+			msg = "승인 취소 " + result + "건 완료" + (ids.size() > result ? " / 처리 안 됨 " + (ids.size() - result) + "건 (승인 상태가 아닌 기록)" : "");
 		}
 	}
 
@@ -142,6 +146,9 @@
 
 	String selfUrl = link(filter, "preview", previewId == null ? null : String.valueOf(previewId));
 	if(previewId == null) selfUrl = link(filter, "", null);
+
+	//확인창에 보여 줄 조회 조건 (예: "2학년, 상태=제출됨")
+	String conditionText = chips.isEmpty() ? "전체" : String.join(", ", chips.values());
 %>
 <!DOCTYPE html>
 <html lang="ko">
@@ -157,23 +164,38 @@
 			if(!boxes[i].disabled) boxes[i].checked = checked;
 		}
 	}
-	function checkedCount() {
+	//선택한 기록 수 (status 를 주면 그 상태인 것만)
+	function checkedCount(status) {
 		var boxes = document.getElementsByName("volIds"), n = 0;
-		for(var i = 0; i < boxes.length; i++) if(boxes[i].checked) n++;
+		for(var i = 0; i < boxes.length; i++) {
+			if(boxes[i].checked && (!status || boxes[i].getAttribute("data-status") == status)) n++;
+		}
 		return n;
 	}
+	//approve: 제출됨 → 승인 / reject: 제출됨 → 반려 / cancel: 승인 → 반려 (승인 취소)
 	function doAction(action) {
 		var form = document.getElementById("actionForm");
 		var n = checkedCount();
 		if(n == 0) { alert("처리할 봉사 기록을 선택하세요."); return false; }
 		if(n > <%= MAX_BULK %>) { alert("한 번에 최대 <%= MAX_BULK %>건까지 처리할 수 있습니다."); return false; }
-		if(action == "reject") {
-			var reason = form.elements["rejectReason"];
-			if(reason.value.trim() == "") { alert("반려 사유를 입력하세요."); reason.focus(); return false; }
-			if(!confirm(n + "건을 반려합니다.\n사유: " + reason.value)) return false;
-		} else {
-			if(!confirm(n + "건을 승인합니다.")) return false;
+
+		var label = { approve: "승인", reject: "반려", cancel: "승인 취소" }[action];
+		var target = checkedCount(action == "cancel" ? "APPROVED" : "SUBMITTED");
+		if(target == 0) {
+			alert(action == "cancel" ? "승인 취소는 '승인' 상태인 기록만 할 수 있습니다."
+					: (action == "approve" ? "승인은" : "반려는") + " '제출됨' 상태인 기록만 할 수 있습니다.");
+			return false;
 		}
+		var reason = form.elements["rejectReason"];
+		if(action != "approve" && reason.value.trim() == "") { alert(label + " 사유를 입력하세요."); reason.focus(); return false; }
+
+		//확인창: 대상 건수·조회 조건 (사양서 "확인 모달")
+		var text = label + " 대상 " + target + "건" + (n > target ? " (선택 " + n + "건 중, 나머지 " + (n - target) + "건은 처리 안 됨)" : "")
+				 + "\n조회 조건: " + form.getAttribute("data-condition");
+		if(action != "approve") text += "\n사유: " + reason.value.trim();
+		if(action == "cancel") text += "\n\n승인된 시간이 학생 누적에서 빠지고 '반려'로 바뀝니다.";
+		if(!confirm(text + "\n\n진행할까요?")) return false;
+
 		form.elements["action"].value = action;
 		form.submit();
 		return false;
@@ -262,7 +284,7 @@
 
 	<div class="inbox-grid">
 		<!-- 목록 표 + 일괄 승인·반려 -->
-		<form class="ui-card" id="actionForm" method="post" action="<%= esc(selfUrl) %>">
+		<form class="ui-card" id="actionForm" method="post" action="<%= esc(selfUrl) %>" data-condition="<%= esc(conditionText) %>">
 			<input type="hidden" name="action" value=""/>
 			<div class="ui-card-toolbar" style="border-top: none">
 				<div class="group">
@@ -290,11 +312,12 @@
 				<tbody>
 				<% for(VolunteerDTO v : list) {
 					boolean submitted = "SUBMITTED".equals(v.getStatus());
+					boolean selectable = submitted || "APPROVED".equals(v.getStatus());	//승인 건은 승인 취소용으로 선택 가능
 					String studentNo = (v.getGrade() == null ? "-" : v.getGrade() + "-" + v.getClassNo() + "-"
 							+ String.format("%02d", v.getStudentNo() == null ? 0 : v.getStudentNo()));
 				%>
 				<tr class="<%= submitted ? "" : "is-done" %><%= previewId != null && previewId == v.getId() ? " is-selected" : "" %>">
-					<td><input type="checkbox" name="volIds" value="<%= v.getId() %>" aria-label="<%= esc(v.getStudentName()) %> 선택" <%= submitted ? "" : "disabled" %>/></td>
+					<td><input type="checkbox" name="volIds" value="<%= v.getId() %>" data-status="<%= esc(v.getStatus()) %>" aria-label="<%= esc(v.getStudentName()) %> 선택" <%= selectable ? "" : "disabled" %>/></td>
 					<td><ui:person name='<%= v.getStudentName() %>' sub='<%= studentNo %>'/></td>
 					<td><b class="org" title="<%= esc(v.getOrg()) %>"><%= esc(v.getOrg()) %></b><small class="muted num"><%= v.getVolDate() %></small></td>
 					<td class="num"><%= formatMinutes(v.getMinutes()) %></td>
@@ -311,9 +334,10 @@
 			</div>
 			<% } %>
 			<div class="ui-card-toolbar">
-				<label class="ui-label" for="rejectReason" style="margin: 0">반려 사유</label>
-				<input class="ui-input bulk-reason" type="text" id="rejectReason" name="rejectReason" maxlength="500"/>
+				<label class="ui-label" for="rejectReason" style="margin: 0">사유</label>
+				<input class="ui-input bulk-reason" type="text" id="rejectReason" name="rejectReason" maxlength="500" placeholder="반려·승인 취소 시 필수"/>
 				<button class="ui-btn ui-btn-danger" type="button" onclick="doAction('reject')">반려</button>
+				<button class="ui-btn ui-btn-danger ui-btn-ghost" type="button" onclick="doAction('cancel')" title="승인된 기록을 반려로 되돌립니다">승인 취소</button>
 			</div>
 		</form>
 

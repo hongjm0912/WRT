@@ -30,7 +30,7 @@
 | `nav.jsp` 역할별 메뉴 | 완료 | 학생·교사·비로그인별 메뉴, header/footer 공통 스타일 |
 | 기능 1 봉사 등록 화면 | 완료 | `student/volunteerForm.jsp`(등록·상세·수정·삭제, 증빙 3개), `student/myVolunteers.jsp`(상태 탭별 내역) |
 | 기능 3 학생 홈 화면 | 완료 | `student/home.jsp` (학기 필터, 달성률 링, 최근 기록 5건) |
-| 서버 배포 | 중단 | 아래 "배포" 참고 |
+| 서버 배포 | 운영 중 | https://vscode.https.gsmsv.site (아래 "배포" 참고) |
 
 ## 개발 환경
 
@@ -101,6 +101,7 @@ deploy/                     서버 설정·배포 스크립트
 | `VolunteerDAO.updateVolunteer(dto)` | 본인의 `DRAFT` 건만 수정, 수정 건수 반환 |
 | `VolunteerDAO.insertFile(dto)`, `getFileList(volunteerId)`, `getFile(fileId)` | 증빙 파일 |
 | `VolunteerDAO.bulkApprove(ids, 교사id)`, `bulkReject(ids, 교사id, 사유)` | 일괄 승인·반려. 한 트랜잭션이고 `SUBMITTED` 건만 처리, 처리 건수 반환 |
+| `VolunteerDAO.cancelApproval(ids, 교사id, 사유)` | 승인 취소(규칙 1). 한 트랜잭션이고 `APPROVED` 건만 `REJECTED`로 바꾸고 사유를 남김, 처리 건수 반환 |
 | `VolunteerDAO.deleteVolunteer(id, 학생id)` | 본인 `DRAFT` 건만 DELETE (증빙 행은 ON DELETE CASCADE), 삭제 건수 반환 |
 | `VolunteerDAO.deleteFile(파일id, 봉사id, 학생id)` | 본인 `DRAFT` 건의 증빙 1개 삭제 |
 | `VolunteerDAO.getDayMinutes(학생id, "YYYY-MM-DD", 제외할 봉사id)` | 같은 날 봉사 합계(분, 반려 건 제외) — 480분 초과 경고용 |
@@ -203,6 +204,9 @@ PK는 모두 시퀀스(`seq_users`, `seq_volunteers`, `seq_volunteer_files`)로 
 ## 배포
 
 - `main`에 푸시하면 GitHub Actions(`.github/workflows/deploy.yml`)가 WAR를 빌드합니다. 이어서 서버로 보내고(`ROOT.war`), `deploy/deploy.sh`가 Tomcat을 재시작하고 확인합니다. 확인에 실패하면 이전 버전으로 되돌립니다.
-- 서버 최초 설정은 `deploy/server-setup.sh` 한 번으로 끝납니다. Java 21, Tomcat, Docker로 띄운 Oracle XE, DB 계정, 배포 스크립트를 설치합니다.
+- 서버 최초 설정은 `deploy/server-setup.sh` 한 번으로 끝납니다. Java 21, Tomcat, Docker로 띄운 Oracle XE, DB 계정, 배포 스크립트, 80→8080 포워딩을 설치합니다.
 - 자동 배포는 `db.sql`을 실행하지 않습니다. 테이블 구조를 바꾸면 서버 DB에 따로 반영해야 합니다.
-- **현재 상태**: 인스턴스 만료(2026-11-10) 뒤 서버 SSH 호스트 키가 바뀌어서 배포 단계가 실패합니다. 빌드는 성공합니다. 새 인스턴스를 받으면 서버 설정을 다시 하고, GitHub Secrets의 `DEPLOY_KNOWN_HOSTS` 등을 새로 등록해야 합니다.
+- **접속 주소**
+  - HTTPS: https://vscode.https.gsmsv.site (학교 서버 HTTPS 탭, 내부 포트 8080, 인증서 자동)
+  - HTTP: http://service.gsmsv.site:22107 (외부 22107 → 내부 80 → Tomcat 8080)
+- **현재 서버**: 2026-11-23에 새 인스턴스로 다시 설정했습니다(SSH 포트 21107, 만료 2026-11-30). 인스턴스가 만료돼 새로 만들어지면 SSH 호스트 키가 바뀌어 배포가 실패합니다. 그때는 `server-setup.sh`를 다시 실행하고, GitHub Secrets의 `DEPLOY_KNOWN_HOSTS`·`DEPLOY_PORT`를 새 값으로 등록해야 합니다.

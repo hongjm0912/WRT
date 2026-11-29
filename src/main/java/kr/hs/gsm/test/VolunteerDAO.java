@@ -279,6 +279,36 @@ public class VolunteerDAO extends ProjectDAO {
 		return result;
 	}//bulkReject()
 
+	//승인 취소 (teacher/volunteerInbox.jsp) - 규칙 1: 교사만, APPROVED 건을 REJECTED 로 바꾸고 사유를 남김
+	//  한 트랜잭션, APPROVED 건만, 취소 건수 반환 (승인 누적 합계에서 빠짐)
+	public int cancelApproval(List<Long> ids, long reviewerId, String reason) {
+		int result = 0;
+		if(ids == null || ids.isEmpty()) return 0;
+		if(reason == null || reason.isBlank()) return 0;
+		String sql = "update volunteers set status = 'REJECTED', reviewer_id = ?, reviewed_at = systimestamp, "
+				   + "reject_reason = ? where id = ? and status = 'APPROVED'";
+		try {
+			conn = getConn();
+			conn.setAutoCommit(false);
+			ps = conn.prepareStatement(sql);
+			for(Long id : ids) {
+				ps.setLong(1, reviewerId);
+				ps.setString(2, reason.trim());
+				ps.setLong(3, id);
+				result += ps.executeUpdate();
+			}
+			conn.commit();
+		} catch (Exception e) {
+			rollback();
+			result = 0;
+			e.printStackTrace();
+			System.out.println("cancelApproval() Exception!!!");
+		} finally {
+			dbClose();
+		}
+		return result;
+	}//cancelApproval()
+
 	//일괄 승인 - filter 객체 방식, 조건에 맞는 SUBMITTED 건만 승인
 	public int bulkApprove(VolunteerSearchDTO filter, long reviewerId) {
 		int result = 0;

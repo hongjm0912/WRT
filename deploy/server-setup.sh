@@ -123,5 +123,24 @@ echo "== 6. 배포 스크립트 =="
 install -m 755 "$(dirname "$0")/deploy.sh" /usr/local/bin/wrt-deploy
 # 배포 계정(ubuntu)은 sudo 비밀번호 없이 wrt-deploy 만 실행 가능해도 되지만, 이 서버는 이미 NOPASSWD sudo 가 설정되어 있음
 
+echo "== 7. 80 → 8080 포워딩 (학교 서버는 외부 포트가 내부 80번으로 연결됨) =="
+cat > /etc/systemd/system/wrt-port80.service <<'EOF'
+[Unit]
+Description=Redirect HTTP port 80 to Tomcat 8080 (WRT)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c "iptables -t nat -C PREROUTING -p tcp --dport 80 -j REDIRECT --to-ports 8080 2>/dev/null || iptables -t nat -I PREROUTING 1 -p tcp --dport 80 -j REDIRECT --to-ports 8080"
+ExecStop=/sbin/iptables -t nat -D PREROUTING -p tcp --dport 80 -j REDIRECT --to-ports 8080
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable --now wrt-port80
+
 systemctl start tomcat
 echo "== 완료 =="
