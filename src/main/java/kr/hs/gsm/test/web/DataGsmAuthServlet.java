@@ -124,17 +124,24 @@ public class DataGsmAuthServlet extends HttpServlet {
 			}
 			UserDTO fresh = new UserDTO();
 			fresh.setEmail(email);
-			String name = find(profile, "name");
-			fresh.setName(name == null || name.isBlank() ? email.substring(0, email.indexOf('@')) : name);
 			fresh.setRole(ApiServlet.ROLE_STUDENT);
-			fresh.setGrade(toInt(find(profile, "grade")));
-			fresh.setClassNo(toInt(find(profile, "classNum", "classNo", "class_no", "class")));
-			fresh.setStudentNo(toInt(find(profile, "number", "studentNo", "student_no")));
+			readProfile(profile, fresh, email);
 			dao.importUsers(java.util.List.of(fresh));
 			user = new UserDAO().getUserByEmail(email);
 			if(user == null) {
 				fail(req, resp, "계정을 등록하지 못했습니다. 관리자에게 문의하세요.");
 				return;
+			}
+		} else if(ApiServlet.ROLE_STUDENT.equals(user.getRole())) {
+			//이미 등록된 학생은 DataGSM 의 학년·반·번호가 바뀌었으면 맞춰 갱신 (진급, 반 변경)
+			UserDTO latest = new UserDTO();
+			readProfile(profile, latest, email);
+			boolean hasClass = latest.getGrade() != null && latest.getClassNo() != null && latest.getStudentNo() != null;
+			boolean changed = !java.util.Objects.equals(user.getGrade(), latest.getGrade())
+					|| !java.util.Objects.equals(user.getClassNo(), latest.getClassNo())
+					|| !java.util.Objects.equals(user.getStudentNo(), latest.getStudentNo());
+			if(hasClass && changed && dao.updateStudentProfile(user.getId(), latest)) {
+				user = new UserDAO().getUserByEmail(email);
 			}
 		}
 
@@ -164,6 +171,22 @@ public class DataGsmAuthServlet extends HttpServlet {
 		if(token == null) throw new IOException("access token 없음: " + response.body());
 		return token;
 	}//exchangeToken()
+
+	//DataGSM 응답에서 이름·학년·반·번호 읽기 (필드 이름이 달라도 찾도록 후보를 넓게 잡음, 4자리 학번이면 나눠서 사용)
+	private void readProfile(JsonElement profile, UserDTO target, String email) {
+		String name = find(profile, "name", "studentName", "userName");
+		target.setName(name == null || name.isBlank() ? email.substring(0, email.indexOf('@')) : name);
+		target.setGrade(toInt(find(profile, "grade", "studentGrade")));
+		target.setClassNo(toInt(find(profile, "classNum", "classNo", "class_no", "classroom", "class")));
+		target.setStudentNo(toInt(find(profile, "number", "studentNo", "student_no", "studentNum")));
+		Integer code = toInt(find(profile, "studentNumber", "stuNum", "studentCode", "sid"));
+		if(code != null && code >= 1000 && code <= 3999 && target.getGrade() == null) {
+			target.setGrade(code / 1000);
+			target.setClassNo(code / 100 % 10);
+			target.setStudentNo(code % 100);
+		}
+		System.out.println("[DataGSM] " + email + " grade=" + target.getGrade() + " class=" + target.getClassNo() + " no=" + target.getStudentNo());
+	}
 
 	private static Integer toInt(String s) {
 		if(s == null) return null;

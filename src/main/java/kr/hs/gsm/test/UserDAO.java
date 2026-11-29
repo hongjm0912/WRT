@@ -120,6 +120,26 @@ public class UserDAO extends ProjectDAO {
 		return list;
 	}//getStudentList()
 
+	//DataGSM 로그인 때 학생의 학년·반·번호 갱신
+	public boolean updateStudentProfile(long id, UserDTO profile) {
+		boolean ok = false;
+		try {
+			conn = getConn();
+			ps = conn.prepareStatement("update users set grade = ?, class_no = ?, student_no = ? where id = ? and role = 'STUDENT'");
+			ps.setInt(1, profile.getGrade());
+			ps.setInt(2, profile.getClassNo());
+			ps.setInt(3, profile.getStudentNo());
+			ps.setLong(4, id);
+			ok = ps.executeUpdate() == 1;
+		} catch (Exception e) {
+			e.printStackTrace();
+			System.out.println("updateStudentProfile() Exception!!!");
+		} finally {
+			dbClose();
+		}
+		return ok;
+	}//updateStudentProfile()
+
 	//명단 업로드 (POST /users/import) - 일괄 등록, 성공 건수 반환 (하나라도 실패하면 전체 취소)
 	public int importUsers(List<UserDTO> users) {
 		int count = 0;
