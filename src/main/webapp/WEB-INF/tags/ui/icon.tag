@@ -18,6 +18,7 @@
 		case "down":     d = "m6 9 6 6 6-6"; break;
 		case "file":     d = "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5M9 13h6M9 17h4"; break;
 		case "inbox":    d = "M22 12h-6l-2 3h-4l-2-3H2m20 0v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6m20 0-3.5-7h-13L2 12"; break;
+		case "plus":     d = "M12 5v14M5 12h14"; break;
 		default:         d = "";
 	}
 %><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= d %>"/></svg>

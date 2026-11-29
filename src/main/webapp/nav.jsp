@@ -2,23 +2,30 @@
     pageEncoding="UTF-8"%>
 <%@ page import="kr.hs.gsm.test.UserDTO" %>
 <%@ page import="kr.hs.gsm.test.api.ApiServlet" %>
+<%!
+	//메뉴 한 칸 (지금 보고 있는 화면이면 is-active)
+	static String item(String ctx, String path, String current, String label) {
+		boolean on = path.equals(current);
+		return "<a href=\"" + ctx + path + "\"" + (on ? " class=\"is-active\" aria-current=\"page\"" : "") + ">" + label + "</a>";
+	}
+%>
 <%
 	String ctx = request.getContextPath();
+	String current = request.getServletPath();
 	UserDTO navUser = (UserDTO) session.getAttribute(ApiServlet.SESSION_USER);
-	String navName = navUser == null ? "" : navUser.getName().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
 %>
-<nav class="wrt-nav">
-<% if(navUser == null) { %>
-	<a href="<%= ctx %>/login.jsp">로그인</a>
-<% } else if(ApiServlet.ROLE_TEACHER.equals(navUser.getRole())) { %>
-	<a href="<%= ctx %>/teacher/volunteerInbox.jsp">봉사 승인함</a>
-	<a href="<%= ctx %>/teacher/classStatus.jsp">반·학년 현황</a>
-	<a href="<%= ctx %>/teacher/settings.jsp">명단 설정</a>
-	<span class="wrt-user"><%= navName %> 선생님 · <a href="<%= ctx %>/logout.jsp">로그아웃</a></span>
+<% if(navUser != null) { %>
+<nav class="wrt-nav" aria-label="주 메뉴">
+	<div class="wrt-inner">
+<% if(ApiServlet.ROLE_TEACHER.equals(navUser.getRole())) { %>
+		<%= item(ctx, "/teacher/volunteerInbox.jsp", current, "봉사 승인함") %>
+		<%= item(ctx, "/teacher/classStatus.jsp", current, "반·학년 현황") %>
+		<%= item(ctx, "/teacher/settings.jsp", current, "명단 설정") %>
 <% } else { %>
-	<a href="<%= ctx %>/student/home.jsp">홈</a>
-	<a href="<%= ctx %>/student/volunteerForm.jsp">봉사 등록</a>
-	<a href="<%= ctx %>/student/myVolunteers.jsp">내 봉사 내역</a>
-	<span class="wrt-user"><%= navName %> · <a href="<%= ctx %>/logout.jsp">로그아웃</a></span>
+		<%= item(ctx, "/student/home.jsp", current, "홈") %>
+		<%= item(ctx, "/student/volunteerForm.jsp", current, "봉사 등록") %>
+		<%= item(ctx, "/student/myVolunteers.jsp", current, "내 봉사 내역") %>
 <% } %>
+	</div>
 </nav>
+<% } %>
