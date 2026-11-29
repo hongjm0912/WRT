@@ -39,18 +39,20 @@
 <% } %>
 </head>
 <body>
-<jsp:include page="header.jsp" />
-<jsp:include page="nav.jsp" />
-
 <main class="ui login">
 	<div class="ui-card">
-		<h1>로그인</h1>
-		<p class="lead">학교 계정<%= domain != null && !domain.isBlank() ? "(@" + esc(domain) + ")" : "" %>으로 로그인하세요.</p>
+		<div class="login-logo">
+			<span class="login-name">vscode</span>
+		</div>
+		<p class="lead">봉사 시간 기록부터 승인까지, 한 곳에서</p>
 
 		<% if(request.getParameter("error") != null) { %>
 		<div class="ui-alert danger" role="alert"><ui:icon name="alert"/><div><%= esc(request.getParameter("error")) %></div></div>
 		<% } %>
-		<a class="ui-btn ui-btn-dark ui-btn-block" href="<%= ctx %>/auth/datagsm">DataGSM으로 로그인</a>
+		<a class="ui-btn ui-btn-dark ui-btn-block login-dg" href="<%= ctx %>/auth/datagsm">
+			<img class="dg-mark" src="<%= ctx %>/img/datagsm.png" alt="" width="28" height="28"/>
+			DataGSM으로 로그인
+		</a>
 
 		<% if(googleReady) { %>
 		<div id="google-btn"></div>
