@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags/ui" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.util.LinkedHashMap" %>
 <%@ page import="java.util.List" %>
@@ -12,6 +13,7 @@
 <%@ page import="kr.hs.gsm.test.VolunteerFileDTO" %>
 <%@ page import="kr.hs.gsm.test.VolunteerSearchDTO" %>
 <%@ page import="kr.hs.gsm.test.api.ApiServlet" %>
+<%@ page import="kr.hs.gsm.test.web.Html" %>
 <%!
 	//화면 2 봉사 승인함 (V-02, V-04) - 담당: 홍지민
 	static final int MAX_BULK = 500;	//일괄 처리 최대 건수 (규칙 4)
@@ -142,15 +144,12 @@
 	if(previewId == null) selfUrl = link(filter, "", null);
 %>
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>봉사 승인함</title>
-<style>
-	.chip { display: inline-block; border: 1px solid gray; border-radius: 10px; padding: 2px 8px; margin: 2px; }
-	.chip a { text-decoration: none; color: red; }
-	.disabled { color: gray; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>봉사 승인함 - 봉사 활동 관리 서비스</title>
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/ui.css">
 <script>
 	function toggleAll(checked) {
 		var boxes = document.getElementsByName("volIds");
@@ -185,169 +184,168 @@
 <jsp:include page="../header.jsp" />
 <jsp:include page="../nav.jsp" />
 
-<section style="padding-bottom: 100px">
-	<div align="center">
-		<h3>[봉사 승인함]</h3>
-		<% if(!msg.isEmpty()) { %>
-			<p><b><%= esc(msg) %></b></p>
-		<% } %>
+<main class="ui">
+	<div class="ui-page-header">
+		<ui:pageTitle section="교사" title="봉사 승인함" description="학생이 제출한 봉사 기록을 확인하고 승인하거나 반려합니다."/>
 	</div>
+	<% if(!msg.isEmpty()) {
+		boolean ok = msg.contains("완료");
+	%>
+	<div class="ui-alert <%= ok ? "success" : "danger" %>" role="alert"><ui:icon name='<%= ok ? "check" : "alert" %>'/><div><b><%= esc(msg) %></b></div></div>
+	<% } %>
 
 	<!-- 필터 -->
-	<form method="get" action="volunteerInbox.jsp">
-		<table border="1" align="center" style="width: 95%">
-			<tr>
-				<th>학년</th>
-				<td>
-					<select name="grade">
-						<option value="">전체</option>
-						<% for(int g = 1; g <= 3; g++) { %>
-							<option value="<%= g %>" <%= String.valueOf(g).equals(filter.get("grade")) ? "selected" : "" %>><%= g %>학년</option>
-						<% } %>
-					</select>
-				</td>
-				<th>반</th>
-				<td>
-					<select name="classNo">
-						<option value="">전체</option>
-						<% for(int c = 1; c <= 4; c++) { %>
-							<option value="<%= c %>" <%= String.valueOf(c).equals(filter.get("classNo")) ? "selected" : "" %>><%= c %>반</option>
-						<% } %>
-					</select>
-				</td>
-				<th>상태</th>
-				<td>
-					<select name="status">
-						<option value="">전체</option>
-						<% for(String s : new String[]{"SUBMITTED", "APPROVED", "REJECTED"}) { %>
-							<option value="<%= s %>" <%= s.equals(filter.get("status")) ? "selected" : "" %>><%= statusName(s) %></option>
-						<% } %>
-					</select>
-				</td>
-				<th>증빙</th>
-				<td>
-					<select name="hasFile">
-						<option value="">전체</option>
-						<option value="Y" <%= "Y".equals(filter.get("hasFile")) ? "selected" : "" %>>있음</option>
-						<option value="N" <%= "N".equals(filter.get("hasFile")) ? "selected" : "" %>>없음</option>
-					</select>
-				</td>
-			</tr>
-			<tr>
-				<th>기간</th>
-				<td colspan="3">
-					<input type="date" name="fromDate" value="<%= esc(filter.get("fromDate")) %>"/> ~
-					<input type="date" name="toDate" value="<%= esc(filter.get("toDate")) %>"/>
-				</td>
-				<th>기관명</th>
-				<td><input type="text" name="org" value="<%= esc(filter.get("org")) %>"/></td>
-				<th>시간(분)</th>
-				<td>
-					<input type="number" name="minMinutes" min="0" step="30" style="width: 70px" value="<%= esc(filter.get("minMinutes")) %>"/> ~
-					<input type="number" name="maxMinutes" min="0" step="30" style="width: 70px" value="<%= esc(filter.get("maxMinutes")) %>"/>
-					<input type="submit" value="조회"/>
-				</td>
-			</tr>
-		</table>
+	<form class="ui-card ui-filters" method="get" action="volunteerInbox.jsp">
+		<div class="ui-field">
+			<label class="ui-label" for="grade">학년</label>
+			<select class="ui-select" id="grade" name="grade">
+				<option value="">전체</option>
+				<% for(int g = 1; g <= 3; g++) { %>
+					<option value="<%= g %>" <%= String.valueOf(g).equals(filter.get("grade")) ? "selected" : "" %>><%= g %>학년</option>
+				<% } %>
+			</select>
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="classNo">반</label>
+			<select class="ui-select" id="classNo" name="classNo">
+				<option value="">전체</option>
+				<% for(int c = 1; c <= 4; c++) { %>
+					<option value="<%= c %>" <%= String.valueOf(c).equals(filter.get("classNo")) ? "selected" : "" %>><%= c %>반</option>
+				<% } %>
+			</select>
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="status">상태</label>
+			<select class="ui-select" id="status" name="status">
+				<option value="">전체</option>
+				<% for(String s : new String[]{"SUBMITTED", "APPROVED", "REJECTED"}) { %>
+					<option value="<%= s %>" <%= s.equals(filter.get("status")) ? "selected" : "" %>><%= statusName(s) %></option>
+				<% } %>
+			</select>
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="hasFile">증빙</label>
+			<select class="ui-select" id="hasFile" name="hasFile">
+				<option value="">전체</option>
+				<option value="Y" <%= "Y".equals(filter.get("hasFile")) ? "selected" : "" %>>있음</option>
+				<option value="N" <%= "N".equals(filter.get("hasFile")) ? "selected" : "" %>>없음</option>
+			</select>
+		</div>
+		<div class="ui-field wide">
+			<span class="ui-label">기간</span>
+			<div class="ui-range">
+				<input class="ui-input" type="date" name="fromDate" aria-label="시작일" value="<%= esc(filter.get("fromDate")) %>"/> ~
+				<input class="ui-input" type="date" name="toDate" aria-label="종료일" value="<%= esc(filter.get("toDate")) %>"/>
+			</div>
+		</div>
+		<div class="ui-field wide">
+			<label class="ui-label" for="orgFilter">기관명</label>
+			<input class="ui-input" type="text" id="orgFilter" name="org" value="<%= esc(filter.get("org")) %>"/>
+		</div>
+		<div class="ui-field wide">
+			<span class="ui-label">시간(분)</span>
+			<div class="ui-range">
+				<input class="ui-input" type="number" name="minMinutes" aria-label="최소 시간(분)" min="0" step="30" value="<%= esc(filter.get("minMinutes")) %>"/> ~
+				<input class="ui-input" type="number" name="maxMinutes" aria-label="최대 시간(분)" min="0" step="30" value="<%= esc(filter.get("maxMinutes")) %>"/>
+			</div>
+		</div>
+		<div class="submit wide"><button class="ui-btn ui-btn-primary" type="submit"><ui:icon name="search"/>조회</button></div>
 	</form>
 
 	<!-- 적용 조건 칩 -->
-	<div style="width: 95%; margin: 5px auto">
-		적용 조건:
-		<% if(chips.isEmpty()) { %>없음 (전체)<% } %>
+	<div class="ui-chips">
+		<span>조회 결과 <b><%= list.size() %></b>건</span>
 		<% for(Map.Entry<String, String> chip : chips.entrySet()) { %>
-			<span class="chip">[<%= esc(chip.getValue()) %> <a href="<%= esc(link(filter, chip.getKey(), "")) %>">×</a>]</span>
+			<span class="ui-chip"><%= esc(chip.getValue()) %> <a href="<%= esc(link(filter, chip.getKey(), "")) %>" aria-label="<%= esc(chip.getValue()) %> 조건 해제"><ui:icon name="x"/></a></span>
 		<% } %>
-		&nbsp; 조회 결과 <b><%= list.size() %></b>건
 	</div>
 
-	<table align="center" style="width: 95%">
-		<tr valign="top">
-			<td style="width: 65%">
-				<!-- 목록 표 + 일괄 승인·반려 -->
-				<form id="actionForm" method="post" action="<%= esc(selfUrl) %>">
-					<input type="hidden" name="action" value=""/>
-					<table border="1" style="text-align: center; width: 100%">
-						<tr>
-							<th><input type="checkbox" onclick="toggleAll(this.checked)" title="전체 선택"/></th>
-							<th>학번</th>
-							<th>이름</th>
-							<th>기관명</th>
-							<th>봉사일</th>
-							<th>시간</th>
-							<th>증빙</th>
-							<th>상태</th>
-							<th>미리보기</th>
-						</tr>
-						<% if(list.isEmpty()) { %>
-						<tr><td colspan="9">조회된 봉사 기록이 없습니다.</td></tr>
-						<% } %>
-						<% for(VolunteerDTO v : list) {
-							boolean submitted = "SUBMITTED".equals(v.getStatus());
-							String studentNo = (v.getGrade() == null ? "-" : v.getGrade() + "-" + v.getClassNo() + "-"
-									+ String.format("%02d", v.getStudentNo() == null ? 0 : v.getStudentNo()));
-						%>
-						<tr class="<%= submitted ? "" : "disabled" %>" <%= previewId != null && previewId == v.getId() ? "style=\"background-color: lightyellow\"" : "" %>>
-							<td><input type="checkbox" name="volIds" value="<%= v.getId() %>" <%= submitted ? "" : "disabled" %>/></td>
-							<td><%= studentNo %></td>
-							<td><%= esc(v.getStudentName()) %></td>
-							<td><%= esc(v.getOrg()) %></td>
-							<td><%= v.getVolDate() %></td>
-							<td><%= formatMinutes(v.getMinutes()) %></td>
-							<td><%= v.getFileCount() %></td>
-							<td>
-								<%= statusName(v.getStatus()) %>
-								<% if("REJECTED".equals(v.getStatus())) { %><br/><small>(<%= esc(v.getRejectReason()) %>)</small><% } %>
-							</td>
-							<td><a href="<%= esc(link(filter, "preview", String.valueOf(v.getId()))) %>">보기</a></td>
-						</tr>
-						<% } %>
-					</table>
-					<p>
-						<input type="button" value="결과 전체 선택" onclick="toggleAll(true)"/>
-						<input type="button" value="선택 해제" onclick="toggleAll(false)"/>
-						&nbsp;&nbsp;
-						<input type="button" value="일괄 승인" onclick="doAction('approve')"/>
-						&nbsp;&nbsp;
-						반려 사유 <input type="text" name="rejectReason" maxlength="500" style="width: 250px"/>
-						<input type="button" value="반려" onclick="doAction('reject')"/>
-					</p>
-				</form>
-			</td>
-			<td style="width: 35%">
-				<!-- 증빙 미리보기 -->
-				<table border="1" style="width: 100%">
-					<tr><th>증빙 미리보기</th></tr>
-					<tr>
-						<td>
-						<% if(preview == null) { %>
-							목록에서 [보기]를 누르세요.
-						<% } else { %>
-							<b><%= esc(preview.getStudentName()) %></b> · <%= esc(preview.getOrg()) %> · <%= preview.getVolDate() %> · <%= formatMinutes(preview.getMinutes()) %><br/>
-							<small><%= esc(preview.getContent()) %></small>
-							<hr/>
-							<% if(files.isEmpty()) { %>
-								첨부된 증빙이 없습니다.
-							<% } %>
-							<% for(VolunteerFileDTO f : files) {
-								String src = request.getContextPath() + "/volunteer/file?id=" + f.getId();
-								boolean pdf = f.getFileName() != null && f.getFileName().toLowerCase().endsWith(".pdf");
-							%>
-								<p><a href="<%= src %>" target="_blank"><%= esc(f.getFileName()) %></a></p>
-								<% if(pdf) { %>
-									<iframe src="<%= src %>" style="width: 100%; height: 400px"></iframe>
-								<% } else { %>
-									<img src="<%= src %>" alt="<%= esc(f.getFileName()) %>" style="max-width: 100%"/>
-								<% } %>
-							<% } %>
-						<% } %>
-						</td>
-					</tr>
-				</table>
-			</td>
-		</tr>
-	</table>
-</section>
+	<div class="inbox-grid">
+		<!-- 목록 표 + 일괄 승인·반려 -->
+		<form class="ui-card" id="actionForm" method="post" action="<%= esc(selfUrl) %>">
+			<input type="hidden" name="action" value=""/>
+			<div class="ui-card-toolbar" style="border-top: none">
+				<div class="group">
+					<button class="ui-btn ui-btn-sm" type="button" onclick="toggleAll(true)">결과 전체 선택</button>
+					<button class="ui-btn ui-btn-sm ui-btn-ghost" type="button" onclick="toggleAll(false)">선택 해제</button>
+				</div>
+				<button class="ui-btn ui-btn-sm ui-btn-primary" type="button" onclick="doAction('approve')">일괄 승인</button>
+			</div>
+			<% if(list.isEmpty()) { %>
+			<ui:empty icon="inbox" title="조회된 봉사 기록이 없습니다" description="조건을 바꿔서 다시 조회해 보세요."/>
+			<% } else { %>
+			<div class="ui-table-wrap">
+			<table class="ui-table">
+				<thead>
+				<tr>
+					<th><input type="checkbox" onclick="toggleAll(this.checked)" title="전체 선택" aria-label="전체 선택"/></th>
+					<th>학생</th>
+					<th>기관명·봉사일</th>
+					<th>시간</th>
+					<th>증빙</th>
+					<th>상태</th>
+					<th><span class="sr-only">미리보기</span></th>
+				</tr>
+				</thead>
+				<tbody>
+				<% for(VolunteerDTO v : list) {
+					boolean submitted = "SUBMITTED".equals(v.getStatus());
+					String studentNo = (v.getGrade() == null ? "-" : v.getGrade() + "-" + v.getClassNo() + "-"
+							+ String.format("%02d", v.getStudentNo() == null ? 0 : v.getStudentNo()));
+				%>
+				<tr class="<%= submitted ? "" : "is-done" %><%= previewId != null && previewId == v.getId() ? " is-selected" : "" %>">
+					<td><input type="checkbox" name="volIds" value="<%= v.getId() %>" aria-label="<%= esc(v.getStudentName()) %> 선택" <%= submitted ? "" : "disabled" %>/></td>
+					<td><ui:person name='<%= v.getStudentName() %>' sub='<%= studentNo %>'/></td>
+					<td><b class="org" title="<%= esc(v.getOrg()) %>"><%= esc(v.getOrg()) %></b><small class="muted num"><%= v.getVolDate() %></small></td>
+					<td class="num"><%= formatMinutes(v.getMinutes()) %></td>
+					<td class="num muted"><%= v.getFileCount() %>개</td>
+					<td>
+						<ui:badge text='<%= statusName(v.getStatus()) %>' tone='<%= Html.statusTone(v.getStatus()) %>'/>
+						<% if("REJECTED".equals(v.getStatus())) { %><span class="ui-reason"><%= esc(v.getRejectReason()) %></span><% } %>
+					</td>
+					<td class="right"><a class="ui-btn ui-btn-sm" href="<%= esc(link(filter, "preview", String.valueOf(v.getId()))) %>">보기</a></td>
+				</tr>
+				<% } %>
+				</tbody>
+			</table>
+			</div>
+			<% } %>
+			<div class="ui-card-toolbar">
+				<label class="ui-label" for="rejectReason" style="margin: 0">반려 사유</label>
+				<input class="ui-input bulk-reason" type="text" id="rejectReason" name="rejectReason" maxlength="500"/>
+				<button class="ui-btn ui-btn-danger" type="button" onclick="doAction('reject')">반려</button>
+			</div>
+		</form>
+
+		<!-- 증빙 미리보기 -->
+		<aside class="ui-card inbox-preview">
+			<div class="ui-card-header"><h2>증빙 미리보기</h2></div>
+			<% if(preview == null) { %>
+			<ui:empty icon="file" title="선택한 기록이 없습니다" description="목록에서 [보기]를 누르세요."/>
+			<% } else { %>
+			<div class="ui-card-body">
+				<b><%= esc(preview.getStudentName()) %> · <%= esc(preview.getOrg()) %></b>
+				<div class="muted num"><%= preview.getVolDate() %> · <%= formatMinutes(preview.getMinutes()) %></div>
+				<p style="overflow-wrap: anywhere"><%= esc(preview.getContent()) %></p>
+				<% if(files.isEmpty()) { %>
+				<p class="muted">첨부된 증빙이 없습니다.</p>
+				<% } %>
+				<% for(VolunteerFileDTO f : files) {
+					String src = request.getContextPath() + "/volunteer/file?id=" + f.getId();
+					boolean pdf = f.getFileName() != null && f.getFileName().toLowerCase().endsWith(".pdf");
+				%>
+					<p><a class="ui-link" href="<%= src %>" target="_blank"><%= esc(f.getFileName()) %></a></p>
+					<% if(pdf) { %>
+						<iframe src="<%= src %>" title="<%= esc(f.getFileName()) %>"></iframe>
+					<% } else { %>
+						<img src="<%= src %>" alt="<%= esc(f.getFileName()) %>"/>
+					<% } %>
+				<% } %>
+			</div>
+			<% } %>
+		</aside>
+	</div>
+</main>
 
 <jsp:include page="../footer.jsp" />
 </body>
