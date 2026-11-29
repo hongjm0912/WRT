@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags/ui" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="kr.hs.gsm.test.UserDTO" %>
 <%@ page import="kr.hs.gsm.test.VolunteerDAO" %>
@@ -7,6 +8,7 @@
 <%@ page import="kr.hs.gsm.test.VolunteerSearchDTO" %>
 <%@ page import="kr.hs.gsm.test.api.ApiServlet" %>
 <%@ page import="kr.hs.gsm.test.web.ExportServlet" %>
+<%@ page import="kr.hs.gsm.test.web.Html" %>
 <%!
 	//화면 3 학생 홈 (C-01, V-03) - 담당: 류수연
 	static String esc(Object value) {
@@ -84,64 +86,83 @@
 	String ctx = request.getContextPath();
 %>
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>학생 홈</title>
-<style>
-	.home { max-width: 480px; margin: 0 auto; }
-	.ring { width: 200px; height: 200px; margin: 20px auto; border-radius: 50%;
-		background: conic-gradient(#2563eb <%= ringRate * 3.6 %>deg, #e5e7eb 0); position: relative; }
-	.ring-inner { position: absolute; top: 18px; left: 18px; right: 18px; bottom: 18px; background: #fff;
-		border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-	.ring-inner .rate { font-size: 30px; font-weight: bold; color: #2563eb; }
-	.ring-inner .time { font-size: 14px; color: #444; margin-top: 4px; }
-	.home table { width: 100%; border-collapse: collapse; }
-	.home th, .home td { border-bottom: 1px solid #eee; padding: 8px 6px; text-align: left; font-size: 14px; }
-	.st-APPROVED { color: #15803d; } .st-REJECTED { color: #b91c1c; } .st-SUBMITTED { color: #b45309; } .st-DRAFT { color: #6b7280; }
-	.empty { text-align: center; color: #888; padding: 20px 0; }
-</style>
+<title>학생 홈 - 봉사 활동 관리 서비스</title>
+<link rel="stylesheet" href="<%= ctx %>/css/ui.css">
 </head>
 <body>
 <jsp:include page="../header.jsp" />
 <jsp:include page="../nav.jsp" />
 
-<section class="wrt-content">
-	<div class="home">
-		<form method="get" action="home.jsp" style="text-align:right;">
-			<select name="semester" onchange="this.form.submit()">
-<% for(String opt : semesters) { %>
-				<option value="<%= esc(opt) %>"<%= opt.equals(semester) ? " selected" : "" %>><%= esc(semesterLabel(opt)) %></option>
-<% } %>
-			</select>
-		</form>
-
-		<h3 style="text-align:center;"><%= esc(loginUser.getName()) %>님의 봉사 달성률</h3>
-		<div class="ring">
-			<div class="ring-inner">
-				<span class="rate"><%= rate %>%</span>
-				<span class="time"><%= ExportServlet.formatMinutes(totalMinutes) %> / <%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES) %></span>
-			</div>
+<main class="ui">
+	<div class="ui-page-header">
+		<div>
+			<h1><%= esc(loginUser.getName()) %>님의 봉사 달성률</h1>
+			<p>선생님이 승인한 봉사 시간만 합산합니다.</p>
 		</div>
-
-		<h3>최근 기록</h3>
-		<table>
-			<tr><th>날짜</th><th>구분</th><th>내용</th></tr>
-<% if(recent.isEmpty()) { %>
-			<tr><td colspan="3" class="empty">아직 봉사 기록이 없습니다. <a href="<%= ctx %>/student/volunteerForm.jsp">봉사 등록하기</a></td></tr>
-<% } else {
-	for(VolunteerDTO v : recent) { %>
-			<tr>
-				<td><%= esc(v.getVolDate()) %></td>
-				<td class="st-<%= esc(v.getStatus()) %>"><%= esc(statusName(v.getStatus())) %></td>
-				<td><a href="<%= ctx %>/student/myVolunteers.jsp"><%= esc(v.getOrg()) %></a> (<%= ExportServlet.formatMinutes(v.getMinutes()) %>)</td>
-			</tr>
-<%	}
-} %>
-		</table>
+		<div class="ui-page-actions">
+			<form method="get" action="home.jsp">
+				<label class="sr-only" for="semester">학기</label>
+				<select class="ui-select" id="semester" name="semester" onchange="this.form.submit()">
+<% for(String opt : semesters) { %>
+					<option value="<%= esc(opt) %>"<%= opt.equals(semester) ? " selected" : "" %>><%= esc(semesterLabel(opt)) %></option>
+<% } %>
+				</select>
+			</form>
+			<a class="ui-btn ui-btn-primary" href="<%= ctx %>/student/volunteerForm.jsp"><ui:icon name="plus"/>봉사 등록</a>
+		</div>
 	</div>
-</section>
+
+	<div class="home-grid">
+		<!-- 달성률 -->
+		<section class="ui-card ring-card">
+			<h2><%= esc(semesterLabel(semester)) %></h2>
+			<div class="ring<%= rate >= 100 ? " is-done" : "" %>" style="--deg: <%= ringRate * 3.6 %>deg">
+				<div class="ring-inner">
+					<span class="rate"><%= rate %>%</span>
+					<span class="time"><%= ExportServlet.formatMinutes(totalMinutes) %> / <%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES) %></span>
+				</div>
+			</div>
+			<% if(totalMinutes >= ExportServlet.VOLUNTEER_GOAL_MINUTES) { %>
+			<ui:badge text="기준 시간 달성" tone="success"/>
+			<% } else { %>
+			<ui:badge text='<%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES - totalMinutes) + " 남음" %>' tone="brand"/>
+			<% } %>
+		</section>
+
+		<!-- 최근 기록 -->
+		<section class="ui-card">
+			<div class="ui-card-header">
+				<h2>최근 기록</h2>
+				<a class="ui-link" href="<%= ctx %>/student/myVolunteers.jsp">전체 보기</a>
+			</div>
+<% if(recent.isEmpty()) { %>
+			<ui:empty icon="inbox" title="아직 봉사 기록이 없습니다" description="봉사를 다녀왔다면 첫 기록을 등록해 보세요.">
+				<a class="ui-btn" href="${pageContext.request.contextPath}/student/volunteerForm.jsp">봉사 등록하기</a>
+			</ui:empty>
+<% } else { %>
+			<div class="ui-table-wrap">
+			<table class="ui-table is-stack">
+				<thead><tr><th>날짜</th><th>내용</th><th>시간</th><th>구분</th></tr></thead>
+				<tbody>
+<%	for(VolunteerDTO v : recent) { %>
+				<tr>
+					<td class="num muted"><%= esc(v.getVolDate()) %></td>
+					<td class="main"><a href="<%= ctx %>/student/myVolunteers.jsp" style="text-decoration: none"><b><%= esc(v.getOrg()) %></b></a></td>
+					<td class="num"><%= ExportServlet.formatMinutes(v.getMinutes()) %></td>
+					<td class="state"><ui:badge text='<%= statusName(v.getStatus()) %>' tone='<%= Html.statusTone(v.getStatus()) %>'/></td>
+				</tr>
+<%	} %>
+				</tbody>
+			</table>
+			</div>
+<% } %>
+		</section>
+	</div>
+</main>
 
 <jsp:include page="../footer.jsp" />
 </body>
