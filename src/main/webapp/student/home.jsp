@@ -2,6 +2,7 @@
     pageEncoding="UTF-8"%>
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags/ui" %>
 <%@ page import="java.util.ArrayList" %>
+<%@ page import="java.util.List" %>
 <%@ page import="kr.hs.gsm.test.UserDTO" %>
 <%@ page import="kr.hs.gsm.test.VolunteerDAO" %>
 <%@ page import="kr.hs.gsm.test.VolunteerDTO" %>
@@ -65,24 +66,43 @@
 	}
 	if(!semesters.contains(semester)) semesters.add(0, semester);
 
-	// ③ 승인 봉사 누적(해당 학기) = SUM(MINUTES) WHERE STATUS='APPROVED'
+	// ③ 내 봉사 기록 전체 (봉사일 최신순) - 학기 집계·알림·최근 기록에 같이 사용
 	VolunteerDAO dao = new VolunteerDAO();
-	VolunteerSearchDTO search = new VolunteerSearchDTO();
-	search.setStudentId(loginUser.getId());
-	search.setStatus("APPROVED");
-	search.setFrom(semesterFrom(semester));
-	search.setTo(semesterTo(semester));
-	int totalMinutes = 0;
-	for(VolunteerDTO v : dao.getVolunteerList(search)) totalMinutes += v.getMinutes();
+	VolunteerSearchDTO mine = new VolunteerSearchDTO();
+	mine.setStudentId(loginUser.getId());
+	ArrayList<VolunteerDTO> all = dao.getVolunteerList(mine);
 
+	// ④ 학기 안 승인 시간 합계와 월별 합계 (3~8월 1학기, 9월~다음 해 2월 2학기)
+	String from = semesterFrom(semester), to = semesterTo(semester);
+	int[] months = semester.endsWith("-1") ? new int[]{3, 4, 5, 6, 7, 8} : new int[]{9, 10, 11, 12, 1, 2};
+	int[] monthMinutes = new int[6];
+	int totalMinutes = 0, approvedCount = 0;
+	for(VolunteerDTO v : all) {
+		if(!"APPROVED".equals(v.getStatus()) || v.getVolDate().compareTo(from) < 0 || v.getVolDate().compareTo(to) > 0) continue;
+		totalMinutes += v.getMinutes();
+		approvedCount++;
+		int month = Integer.parseInt(v.getVolDate().substring(5, 7));
+		for(int i = 0; i < 6; i++) if(months[i] == month) monthMinutes[i] += v.getMinutes();
+	}
 	double rate = ExportServlet.rate(totalMinutes);
-	double ringRate = Math.min(rate, 100.0);
+	boolean done = totalMinutes >= ExportServlet.VOLUNTEER_GOAL_MINUTES;
 
-	// ④ 최근 기록 5건 (전체 상태, 봉사일 최신순)
-	VolunteerSearchDTO recentSearch = new VolunteerSearchDTO();
-	recentSearch.setStudentId(loginUser.getId());
-	ArrayList<VolunteerDTO> all = dao.getVolunteerList(recentSearch);
-	java.util.List<VolunteerDTO> recent = all.subList(0, Math.min(5, all.size()));
+	// ⑤ 처리가 필요한 기록 (학기와 상관없이): 확인 대기, 반려, 임시저장
+	int waitCount = 0, waitMinutes = 0, rejectCount = 0, draftCount = 0;
+	VolunteerDTO lastRejected = null, lastDraft = null;
+	for(VolunteerDTO v : all) {
+		if("SUBMITTED".equals(v.getStatus())) { waitCount++; waitMinutes += v.getMinutes(); }
+		else if("REJECTED".equals(v.getStatus())) { rejectCount++; if(lastRejected == null) lastRejected = v; }
+		else if("DRAFT".equals(v.getStatus())) { draftCount++; if(lastDraft == null) lastDraft = v; }
+	}
+
+	// ⑥ 막대그래프 눈금 (세로 3등분, 최소 3시간)
+	int maxMonth = 0;
+	for(int m : monthMinutes) maxMonth = Math.max(maxMonth, m);
+	int axis = Math.max(3, (int) Math.ceil(maxMonth / 60.0 / 3) * 3);
+
+	// ⑦ 최근 기록 5건
+	List<VolunteerDTO> recent = all.subList(0, Math.min(5, all.size()));
 	String ctx = request.getContextPath();
 %>
 <!DOCTYPE html>
@@ -100,7 +120,7 @@
 <main class="ui">
 	<div class="ui-page-header">
 		<div>
-			<h1><%= esc(loginUser.getName()) %>님의 봉사 달성률</h1>
+			<h1><%= esc(loginUser.getName()) %>님의 봉사 현황</h1>
 			<p>선생님이 승인한 봉사 시간만 합산합니다.</p>
 		</div>
 		<div class="ui-page-actions">
@@ -116,24 +136,72 @@
 		</div>
 	</div>
 
+<% if(lastRejected != null) { %>
+	<div class="ui-alert danger" role="alert">
+		<ui:icon name="alert"/>
+		<div>
+			<b>반려된 기록이 <%= rejectCount %>건 있어요</b>
+			<%= esc(lastRejected.getOrg()) %>(<%= esc(lastRejected.getVolDate()) %>): <%= esc(lastRejected.getRejectReason()) %>
+			<div class="actions"><a class="ui-btn ui-btn-sm" href="<%= ctx %>/student/volunteerForm.jsp?copy=<%= lastRejected.getId() %>">새로 작성해 다시 제출</a></div>
+		</div>
+	</div>
+<% } %>
+<% if(lastDraft != null) { %>
+	<div class="ui-alert warning">
+		<ui:icon name="file"/>
+		<div>
+			<b>작성 중인 기록이 <%= draftCount %>건 있어요</b>
+			<%= esc(lastDraft.getOrg()) %>(<%= esc(lastDraft.getVolDate()) %>)을 이어서 작성하고 제출하세요.
+			<div class="actions"><a class="ui-btn ui-btn-sm" href="<%= ctx %>/student/volunteerForm.jsp?id=<%= lastDraft.getId() %>">이어서 작성</a></div>
+		</div>
+	</div>
+<% } %>
+
+	<div class="ui-stats">
+		<ui:stat label="승인된 시간" value='<%= ExportServlet.formatMinutes(totalMinutes) %>' hint='<%= "승인 " + approvedCount + "건" %>' icon="check" tone="success"/>
+		<div class="ui-card ui-stat">
+			<div class="ui-stat-top">
+				<span class="ui-stat-label">달성률</span>
+				<span class="ui-stat-icon brand"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19V9m7 10V5m7 14v-7"/></svg></span>
+			</div>
+			<div class="ui-stat-value"><%= rate %>%</div>
+			<div class="ui-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= Math.min(rate, 100) %>" style="margin-top: 10px">
+				<span class="ui-progress-track"><span class="ui-progress-fill<%= done ? " is-done" : "" %>" style="width: <%= Math.min(rate, 100) %>%"></span></span>
+				<span class="ui-progress-label"><%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES) %></span>
+			</div>
+		</div>
+		<ui:stat label="확인 대기" value='<%= waitCount + "건" %>' hint='<%= waitCount == 0 ? "대기 중인 기록이 없어요" : ExportServlet.formatMinutes(waitMinutes) %>' icon="clock"/>
+		<ui:stat label="반려" value='<%= rejectCount + "건" %>' hint='<%= rejectCount == 0 ? "반려된 기록이 없어요" : "다시 작성이 필요해요" %>' icon="alert" tone="danger"/>
+	</div>
+
 	<div class="home-grid">
-		<!-- 달성률 -->
-		<section class="ui-card ring-card">
-			<h2><%= esc(semesterLabel(semester)) %></h2>
-			<div class="ring<%= rate >= 100 ? " is-done" : "" %>" style="--deg: <%= ringRate * 3.6 %>deg">
-				<div class="ring-inner">
-					<span class="rate"><%= rate %>%</span>
-					<span class="time"><%= ExportServlet.formatMinutes(totalMinutes) %> / <%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES) %></span>
+		<section class="ui-card">
+			<div class="ui-card-header">
+				<div>
+					<h2>월별 봉사 시간</h2>
+					<p><%= esc(semesterLabel(semester)) %> · 승인된 시간 기준</p>
 				</div>
 			</div>
-			<% if(totalMinutes >= ExportServlet.VOLUNTEER_GOAL_MINUTES) { %>
-			<ui:badge text="기준 시간 달성" tone="success"/>
-			<% } else { %>
-			<ui:badge text='<%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES - totalMinutes) + " 남음" %>' tone="brand"/>
-			<% } %>
+			<div class="ui-card-body">
+				<svg class="home-chart" viewBox="0 0 440 170" role="img" aria-label="월별 봉사 시간">
+					<g stroke="#e4e7ec" stroke-width="1"><path d="M36 20h400M36 60h400M36 100h400M36 140h400"/></g>
+					<g fill="#98a2b3" font-size="11" text-anchor="end">
+						<text x="28" y="24"><%= axis %>h</text><text x="28" y="64"><%= axis * 2 / 3 %>h</text><text x="28" y="104"><%= axis / 3 %>h</text><text x="28" y="144">0</text>
+					</g>
+<% for(int i = 0; i < 6; i++) {
+	double hours = monthMinutes[i] / 60.0;
+	double h = hours / axis * 120;
+	int x = 56 + i * 76; %>
+					<text x="<%= x + 18 %>" y="160" fill="#667085" font-size="12" text-anchor="middle"><%= months[i] %>월</text>
+<%	if(monthMinutes[i] > 0) { %>
+					<rect x="<%= x %>" y="<%= 140 - h %>" width="36" height="<%= h %>" rx="4" fill="#2563eb"/>
+					<text x="<%= x + 18 %>" y="<%= 140 - h - 8 %>" fill="#344054" font-size="12" font-weight="700" text-anchor="middle"><%= hours == Math.floor(hours) ? String.valueOf((int) hours) : String.format(java.util.Locale.US, "%.1f", hours) %>h</text>
+<%	}
+} %>
+				</svg>
+			</div>
 		</section>
 
-		<!-- 최근 기록 -->
 		<section class="ui-card">
 			<div class="ui-card-header">
 				<h2>최근 기록</h2>
@@ -146,12 +214,12 @@
 <% } else { %>
 			<div class="ui-table-wrap">
 			<table class="ui-table is-stack">
-				<thead><tr><th>날짜</th><th>내용</th><th>시간</th><th>구분</th></tr></thead>
+				<thead><tr><th>날짜</th><th>기관</th><th>시간</th><th>구분</th></tr></thead>
 				<tbody>
 <%	for(VolunteerDTO v : recent) { %>
 				<tr>
 					<td class="num muted"><%= esc(v.getVolDate()) %></td>
-					<td class="main"><a href="<%= ctx %>/student/myVolunteers.jsp" style="text-decoration: none"><b><%= esc(v.getOrg()) %></b></a></td>
+					<td class="main"><a href="<%= ctx %>/student/volunteerForm.jsp?id=<%= v.getId() %>" style="text-decoration: none"><b><%= esc(v.getOrg()) %></b></a></td>
 					<td class="num"><%= ExportServlet.formatMinutes(v.getMinutes()) %></td>
 					<td class="state"><ui:badge text='<%= statusName(v.getStatus()) %>' tone='<%= Html.statusTone(v.getStatus()) %>'/></td>
 				</tr>
