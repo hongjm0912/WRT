@@ -55,40 +55,58 @@ jobs:
         with:
           name: ROOT-war
 
-      - name: Set up SSH
+      # 서버 SSH 가 간헐적으로 끊겨서(Connection reset), 연결은 여기서 재시도하며 한 번만 맺고 아래 단계가 같이 쓴다
+      - name: Set up SSH (연결 재시도)
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          PORT: ${{ secrets.DEPLOY_PORT }}
+          USER: ${{ secrets.DEPLOY_USER }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host wrt
+            HostName $HOST
+            Port $PORT
+            User $USER
+            IdentityFile ~/.ssh/deploy_key
+            BatchMode yes
+            ConnectTimeout 15
+            ServerAliveInterval 15
+            ControlMaster auto
+            ControlPath ~/.ssh/wrt.sock
+            ControlPersist 10m
+          EOF
+          chmod 600 ~/.ssh/config
+          for i in $(seq 1 10); do
+            if ssh wrt true > ~/.ssh/connect.log 2>&1; then echo "SSH 연결 성공 (${i}번째)"; exit 0; fi
+            echo "SSH 연결 실패 (${i}/10): $(tail -n 1 ~/.ssh/connect.log)"
+            # 키·호스트 키 문제는 다시 해도 같으므로 바로 중단
+            if grep -qE 'Permission denied|Host key verification failed' ~/.ssh/connect.log; then exit 1; fi
+            sleep 10
+          done
+          echo "::error::서버에 SSH 로 연결할 수 없습니다. 서버 상태와 방화벽을 확인하세요."
+          exit 1
 
       - name: Upload WAR
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          PORT: ${{ secrets.DEPLOY_PORT }}
-          USER: ${{ secrets.DEPLOY_USER }}
-        run: scp -i ~/.ssh/deploy_key -P "$PORT" -o BatchMode=yes ROOT.war "$USER@$HOST:/tmp/ROOT.war"
+        run: scp ROOT.war wrt:/tmp/ROOT.war
 
       - name: DataGSM 시크릿을 서버 app.env 에 반영 (다음 단계에서 Tomcat 재시작)
         env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          PORT: ${{ secrets.DEPLOY_PORT }}
-          USER: ${{ secrets.DEPLOY_USER }}
           DATAGSM_CLIENT_SECRET: ${{ secrets.DATAGSM_CLIENT_SECRET }}
         run: |
           if [ -z "$DATAGSM_CLIENT_SECRET" ]; then echo "DATAGSM_CLIENT_SECRET 이 없어 건너뜁니다."; exit 0; fi
-          printf '%s' "$DATAGSM_CLIENT_SECRET" | ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$USER@$HOST" \
+          printf '%s' "$DATAGSM_CLIENT_SECRET" | ssh wrt \
             'read -r s; sudo sed -i "/^DATAGSM_CLIENT_SECRET=/d" /etc/wrt/app.env; echo "DATAGSM_CLIENT_SECRET=$s" | sudo tee -a /etc/wrt/app.env >/dev/null'
 
       - name: Deploy (교체 → 재시작 → 헬스체크, 실패 시 롤백)
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          PORT: ${{ secrets.DEPLOY_PORT }}
-          USER: ${{ secrets.DEPLOY_USER }}
-        run: ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "$USER@$HOST" 'sudo /usr/local/bin/wrt-deploy /tmp/ROOT.war'
+        run: ssh wrt 'sudo /usr/local/bin/wrt-deploy /tmp/ROOT.war'
 
       - name: Clean up key
         if: always()
-        run: rm -f ~/.ssh/deploy_key
+        run: |
+          ssh -O exit wrt 2>/dev/null || true
+          rm -f ~/.ssh/deploy_key ~/.ssh/config
