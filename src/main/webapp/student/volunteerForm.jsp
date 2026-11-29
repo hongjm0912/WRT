@@ -184,6 +184,7 @@
 		else if(form.getMinutes() <= 0 || form.getMinutes() % 30 != 0 || form.getMinutes() > MAX_DAY_MINUTES) error = "시간은 0.5시간 단위로 선택하세요.";
 		else if(bytes(form.getContent()) > 1000) error = "활동 내용이 너무 깁니다. (한글 330자 이내)";
 		else if(kept + uploads.size() > MAX_FILES) error = "증빙 파일은 최대 " + MAX_FILES + "개까지 첨부할 수 있습니다.";
+		else if("submit".equals(action) && kept + uploads.size() == 0) error = "증빙 서류를 1개 이상 첨부해야 제출할 수 있습니다.";
 		else {
 			for(Part p : uploads) {
 				String name = p.getSubmittedFileName() == null ? "" : Paths.get(p.getSubmittedFileName()).getFileName().toString();
@@ -289,6 +290,12 @@
 		for(var i = 0; i < inputs.length; i++) {
 			var f = inputs[i].files[0];
 			if(!inputs[i].disabled && f && f.size > 10 * 1024 * 1024) { alert(f.name + " : 10MB 를 넘는 파일은 첨부할 수 없습니다."); return false; }
+		}
+		//증빙 없이는 제출 불가 (남겨 둔 기존 파일 + 새로 고른 파일)
+		if(action == "submit") {
+			var count = document.querySelectorAll(".delFile:not(:checked)").length;
+			for(var i = 0; i < inputs.length; i++) if(!inputs[i].disabled && inputs[i].files.length > 0) count++;
+			if(count == 0) { alert("증빙 서류를 1개 이상 첨부해야 제출할 수 있습니다."); return false; }
 		}
 		if(action == "submit" && !confirm("제출하면 수정할 수 없습니다. 제출할까요?")) return false;
 		if(action == "delete" && !confirm("임시저장한 기록을 삭제할까요? 첨부한 증빙도 함께 삭제됩니다.")) return false;
@@ -400,7 +407,7 @@
 						<input type="file" name="files" aria-label="증빙 파일 <%= i + 1 %>" accept=".pdf,.jpg,.jpeg,.png" <%= i >= remain ? "disabled" : "" %>/>
 					</div>
 				<% } %>
-				<p class="ui-hint">사진·PDF (pdf, jpg, jpeg, png), 1개당 10MB, 최대 <%= MAX_FILES %>개</p>
+				<p class="ui-hint">사진·PDF (pdf, jpg, jpeg, png), 1개당 10MB, 최대 <%= MAX_FILES %>개. 제출하려면 1개 이상 필요합니다.</p>
 			</div>
 			<% if(overWarn) { %>
 			<label class="ui-check full"><input type="checkbox" name="confirmOver" value="Y"/> 같은 날 8시간을 넘는 것을 확인했고, 그대로 제출합니다.</label>

@@ -85,13 +85,16 @@ public class VolunteerServlet extends ApiServlet {
 		UserDTO user = requireStudent(req);
 		JsonObject body = readJson(req);
 
+		//등록할 때는 증빙이 아직 없으므로 바로 제출할 수 없음 (임시저장 → 증빙 업로드 → PATCH submit)
+		if(Boolean.TRUE.equals(bool(body, "submit"))) throw fileRequired();
+
 		VolunteerDTO dto = new VolunteerDTO();
 		dto.setStudentId(user.getId());
 		dto.setOrg(required(str(body, "org"), "org"));
 		dto.setVolDate(date(required(str(body, "date"), "date"), "date"));
 		dto.setMinutes(validMinutes(integer(body, "minutes")));
 		dto.setContent(str(body, "content"));
-		dto.setStatus(Boolean.TRUE.equals(bool(body, "submit")) ? "SUBMITTED" : "DRAFT");
+		dto.setStatus("DRAFT");
 
 		long id = new VolunteerDAO().insertVolunteer(dto);
 		if(id == 0) throw new ApiException(500, "SAVE_FAILED", "봉사 기록을 저장하지 못했습니다.");
@@ -203,7 +206,9 @@ public class VolunteerServlet extends ApiServlet {
 		if(body.has("date")) v.setVolDate(date(required(str(body, "date"), "date"), "date"));
 		if(body.has("minutes")) v.setMinutes(validMinutes(integer(body, "minutes")));
 		if(body.has("content")) v.setContent(str(body, "content"));
-		v.setStatus(Boolean.TRUE.equals(bool(body, "submit")) ? "SUBMITTED" : "DRAFT");
+		boolean submit = Boolean.TRUE.equals(bool(body, "submit"));
+		if(submit && new VolunteerDAO().getFileList(v.getId()).isEmpty()) throw fileRequired();	//증빙 없이는 제출 불가
+		v.setStatus(submit ? "SUBMITTED" : "DRAFT");
 
 		if(new VolunteerDAO().updateVolunteer(v) == 0) {
 			throw ApiException.conflict("ALREADY_SUBMITTED", "제출된 기록은 수정할 수 없습니다.");
@@ -219,6 +224,10 @@ public class VolunteerServlet extends ApiServlet {
 		if(minutes == null) throw ApiException.badRequest("MINUTES_REQUIRED", "minutes 는 필수입니다.");
 		if(minutes <= 0) throw ApiException.badRequest("INVALID_MINUTES", "minutes 는 1 이상이어야 합니다.");
 		return minutes;
+	}
+
+	private ApiException fileRequired() {
+		return ApiException.badRequest("FILE_REQUIRED", "증빙 서류를 1개 이상 첨부해야 제출할 수 있습니다.");
 	}
 
 	private VolunteerDTO find(long id) {

@@ -141,6 +141,7 @@ PK는 모두 시퀀스(`seq_users`, `seq_volunteers`, `seq_volunteer_files`)로 
 
 업무 규칙:
 - 봉사 시간은 승인된 건만 합산합니다.
+- 증빙 서류가 1개 이상 있어야 제출할 수 있습니다. 임시저장은 증빙 없이도 됩니다.
 - 제출·승인·반려된 기록은 학생이 수정할 수 없고, 반려되면 새로 작성해 다시 제출합니다.
 - 임시저장 건만 실제로 DELETE할 수 있습니다.
 - 일괄 처리는 한 번에 최대 500건입니다.
@@ -166,8 +167,8 @@ PK는 모두 시퀀스(`seq_users`, `seq_volunteers`, `seq_volunteer_files`)로 
 | POST | `/auth/google` | 전체 | 구글 ID 토큰으로 로그인 `{ "idToken": "..." }` |
 | GET | `/me` | 로그인 | 내 정보, 승인 봉사 누적(분) |
 | GET | `/volunteers` | 학생(본인)·교사 | 목록 (필터는 승인함과 같음) |
-| POST | `/volunteers` | 학생 | 등록 `{ org, date, minutes, content, submit }` |
-| PATCH | `/volunteers/{id}` | 학생(본인, 임시저장 건만) | 수정 |
+| POST | `/volunteers` | 학생 | 등록(임시저장) `{ org, date, minutes, content }`. 증빙이 없어 `submit: true`는 `FILE_REQUIRED` 에러 |
+| PATCH | `/volunteers/{id}` | 학생(본인, 임시저장 건만) | 수정, `submit: true`면 제출(증빙 1개 이상 필요) |
 | POST | `/volunteers/{id}/files` | 학생(본인) | 증빙 업로드 (multipart, pdf·jpg·jpeg·png, 10MB) |
 | POST | `/volunteers/{id}/approve`, `/{id}/reject` | 교사 | 승인, 반려(`reason` 필수) |
 | POST | `/volunteers/bulk-approve` | 교사 | 일괄 승인 (`ids` 배열 또는 `filter`) |
