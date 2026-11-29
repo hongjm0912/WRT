@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags/ui" %>
 <%@ page import="kr.hs.gsm.test.UserDTO" %>
 <%@ page import="kr.hs.gsm.test.api.ApiServlet" %>
 <%!
@@ -27,53 +28,47 @@
 	boolean googleReady = clientId != null && !clientId.isBlank();
 %>
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>로그인 - 봉사 활동 관리 서비스</title>
+<link rel="stylesheet" href="<%= ctx %>/css/ui.css">
 <% if(googleReady) { %>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <% } %>
-<style>
-	.login-box { max-width: 360px; margin: 40px auto; padding: 28px; border: 1px solid #ddd; border-radius: 10px; text-align: center; }
-	.login-box h2 { margin-top: 0; }
-	#google-btn { display: flex; justify-content: center; margin: 20px 0 10px; }
-	#msg { color: #c0392b; min-height: 20px; font-size: 14px; }
-	.dev { margin-top: 24px; padding-top: 16px; border-top: 1px dashed #bbb; font-size: 13px; color: #666; }
-	.dev input { width: 90%; padding: 6px; margin-bottom: 6px; }
-</style>
 </head>
 <body>
 <jsp:include page="header.jsp" />
 <jsp:include page="nav.jsp" />
 
-<section class="wrt-content">
-	<div class="login-box">
-		<h2>로그인</h2>
-		<p>학교 구글 계정<%= domain != null && !domain.isBlank() ? "(@" + esc(domain) + ")" : "" %>으로 로그인하세요.</p>
+<main class="ui login">
+	<div class="ui-card">
+		<h1>로그인</h1>
+		<p class="lead">학교 계정<%= domain != null && !domain.isBlank() ? "(@" + esc(domain) + ")" : "" %>으로 로그인하세요.</p>
 
 		<% if(request.getParameter("error") != null) { %>
-		<p style="color:#c0392b;"><%= esc(request.getParameter("error")) %></p>
+		<div class="ui-alert danger" role="alert"><ui:icon name="alert"/><div><%= esc(request.getParameter("error")) %></div></div>
 		<% } %>
-		<p><a href="<%= ctx %>/auth/datagsm" style="display:inline-block; padding:10px 24px; background:#000; color:#fff; text-decoration:none; border-radius:4px;">DataGSM으로 로그인</a></p>
+		<a class="ui-btn ui-btn-dark ui-btn-block" href="<%= ctx %>/auth/datagsm">DataGSM으로 로그인</a>
 
 		<% if(googleReady) { %>
 		<div id="google-btn"></div>
-		<% } else { %>
-		<p style="color:#888;">Google 로그인이 아직 설정되지 않았습니다.<br/>(web.xml의 GOOGLE_CLIENT_ID)</p>
 		<% } %>
-		<div id="msg"></div>
+		<div id="msg" role="alert"></div>
 
 		<% if(devMode) { %>
 		<div class="dev">
-			<p>개발용 로그인 (AUTH_DEV_MODE)</p>
-			<input type="text" id="devEmail" placeholder="s25001@gsm.hs.kr"/>
-			<button type="button" onclick="devLogin()">로그인</button>
+			<label class="ui-label" for="devEmail">개발용 로그인 (AUTH_DEV_MODE)</label>
+			<div class="row">
+				<input class="ui-input" type="text" id="devEmail" placeholder="s25001@gsm.hs.kr"/>
+				<button class="ui-btn" type="button" onclick="devLogin()">로그인</button>
+			</div>
+			<% if(!googleReady) { %><p class="ui-hint">Google 로그인이 아직 설정되지 않았습니다. (web.xml의 GOOGLE_CLIENT_ID)</p><% } %>
 		</div>
 		<% } %>
 	</div>
-</section>
+</main>
 
 <jsp:include page="footer.jsp" />
 
