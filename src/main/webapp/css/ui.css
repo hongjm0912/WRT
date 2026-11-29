@@ -275,15 +275,9 @@ svg.icon { width: 18px; height: 18px; flex: none; }
 .login .dev .ui-input { flex: 1; min-width: 0; }
 
 /* ---------- 학생 홈 (home.jsp) ---------- */
-.home-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start; }
-.ring-card { padding: 28px 24px; text-align: center; }
-.ring-card h2 { margin: 0; font-size: 16px; }
-.ring { width: 200px; height: 200px; margin: 24px auto; border-radius: 50%; position: relative;
-	background: conic-gradient(var(--brand) var(--deg, 0deg), var(--gray-200) 0); }
-.ring.is-done { background: var(--success); }
-.ring-inner { position: absolute; inset: 18px; border-radius: 50%; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.ring-inner .rate { font-size: 32px; font-weight: 700; line-height: 1.3; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.ring-inner .time { font-size: 14px; color: var(--gray-500); }
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.home-chart { width: 100%; height: auto; display: block; }
+.ui-progress-fill.is-done { background: var(--success); }
 
 /* ---------- 봉사 승인함 (volunteerInbox.jsp) ---------- */
 .ui-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; padding: 20px; }
