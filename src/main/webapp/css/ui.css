@@ -262,7 +262,7 @@ svg.icon { width: 18px; height: 18px; flex: none; }
 .ui-desc dd { margin: 0; overflow-wrap: anywhere; }
 
 /* ---------- 로그인 (login.jsp) ---------- */
-.ui.login { max-width: 440px; margin: auto; }
+.ui.login { max-width: 440px; margin: auto; padding-top: 28vh; padding-bottom: 0; }
 .login .ui-card { padding: 44px 36px 36px; text-align: center; box-shadow: var(--shadow-lg); border-radius: var(--radius-lg); }
 .login-logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
 .login-name { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--gray-900); }
