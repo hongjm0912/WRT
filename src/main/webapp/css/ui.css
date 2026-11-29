@@ -262,10 +262,13 @@ svg.icon { width: 18px; height: 18px; flex: none; }
 .ui-desc dd { margin: 0; overflow-wrap: anywhere; }
 
 /* ---------- 로그인 (login.jsp) ---------- */
-.ui.login { max-width: 464px; margin: auto; }
-.login .ui-card { padding: 36px 32px; text-align: center; }
-.login h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
-.login .lead { margin: 0 0 24px; color: var(--gray-500); }
+.ui.login { max-width: 440px; margin: auto; }
+.login .ui-card { padding: 44px 36px 36px; text-align: center; box-shadow: var(--shadow-lg); border-radius: var(--radius-lg); }
+.login-logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
+.login-name { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--gray-900); }
+.login .lead { margin: 0 0 28px; color: var(--gray-500); font-size: 14px; line-height: 1.6; }
+.login-dg { height: 58px; gap: 14px; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; border-radius: var(--radius); }
+.login-dg .dg-mark { width: 28px; height: 28px; }
 .login .ui-alert { text-align: left; }
 #google-btn { display: flex; justify-content: center; margin-top: 12px; }
 #msg { color: var(--danger-700); margin-top: 12px; }
