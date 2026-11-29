@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags/ui" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="kr.hs.gsm.test.UserDTO" %>
 <%@ page import="kr.hs.gsm.test.VolunteerDAO" %>
@@ -7,6 +8,7 @@
 <%@ page import="kr.hs.gsm.test.VolunteerSearchDTO" %>
 <%@ page import="kr.hs.gsm.test.api.ApiServlet" %>
 <%@ page import="kr.hs.gsm.test.web.ExportServlet" %>
+<%@ page import="kr.hs.gsm.test.web.Html" %>
 <%!
 	//화면 1-2 내 봉사 내역 (V-01 목록) - 담당: 김민아
 	static final String[] TABS = {"", "DRAFT", "SUBMITTED", "APPROVED", "REJECTED"};	//"" = 전체
@@ -61,78 +63,82 @@
 	if("deleted".equals(done)) msg = "임시저장한 기록을 삭제했습니다.";
 %>
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>내 봉사 내역</title>
-<style>
-	.my { max-width: 760px; margin: 0 auto; }
-	.my .msg { padding: 10px; background: #eff6ff; color: #1d4ed8; }
-	.my .tabs { margin: 12px 0; }
-	.my .tabs a { display: inline-block; padding: 6px 12px; margin: 2px; border: 1px solid #ccc; border-radius: 14px; text-decoration: none; color: #333; }
-	.my .tabs a.on { background: #333; color: #fff; border-color: #333; }
-	.my table { width: 100%; border-collapse: collapse; }
-	.my th, .my td { border-bottom: 1px solid #eee; padding: 8px 6px; text-align: center; font-size: 14px; }
-	.my td.left { text-align: left; }
-	.my .reason { color: #b91c1c; font-size: 12px; }
-	.st-APPROVED { color: #15803d; } .st-REJECTED { color: #b91c1c; } .st-SUBMITTED { color: #b45309; } .st-DRAFT { color: #6b7280; }
-</style>
+<title>내 봉사 내역 - 봉사 활동 관리 서비스</title>
+<link rel="stylesheet" href="<%= request.getContextPath() %>/css/ui.css">
 </head>
 <body>
 <jsp:include page="../header.jsp" />
 <jsp:include page="../nav.jsp" />
 
-<section class="wrt-content">
-<div class="my">
-	<h3>[내 봉사 내역] <small>승인 누적 <%= ExportServlet.formatMinutes(approvedMinutes) %></small></h3>
-	<% if(!msg.isEmpty()) { %><p class="msg"><%= esc(msg) %></p><% } %>
-
-	<p style="text-align:right"><a href="volunteerForm.jsp">+ 봉사 등록</a></p>
-
-	<!-- 상태 탭 -->
-	<div class="tabs">
-	<% for(int i = 0; i < TABS.length; i++) { %>
-		<a href="myVolunteers.jsp<%= TABS[i].isEmpty() ? "" : "?status=" + TABS[i] %>" class="<%= TABS[i].equals(status) ? "on" : "" %>"><%= statusName(TABS[i]) %> <%= counts[i] %></a>
-	<% } %>
+<main class="ui">
+	<div class="ui-page-header">
+		<div>
+			<h1>내 봉사 내역</h1>
+			<p>승인 누적 <b><%= ExportServlet.formatMinutes(approvedMinutes) %></b></p>
+		</div>
+		<div class="ui-page-actions">
+			<a class="ui-btn ui-btn-primary" href="volunteerForm.jsp"><ui:icon name="plus"/>봉사 등록</a>
+		</div>
 	</div>
+	<% if(!msg.isEmpty()) { %><div class="ui-alert success" role="status"><ui:icon name="check"/><div><%= esc(msg) %></div></div><% } %>
 
-	<table>
-		<tr>
-			<th>활동일</th>
-			<th>기관명</th>
-			<th>시간</th>
-			<th>증빙</th>
-			<th>상태</th>
-			<th>관리</th>
-		</tr>
+	<section class="ui-card">
+		<!-- 상태 탭 -->
+		<div class="ui-card-toolbar" style="border-top: none">
+			<div class="ui-tabs">
+			<% for(int i = 0; i < TABS.length; i++) { %>
+				<a href="myVolunteers.jsp<%= TABS[i].isEmpty() ? "" : "?status=" + TABS[i] %>" class="ui-tab<%= TABS[i].equals(status) ? " is-active" : "" %>"><%= statusName(TABS[i]) %> <span class="count"><%= counts[i] %></span></a>
+			<% } %>
+			</div>
+		</div>
+
 		<% if(list.isEmpty()) { %>
-		<tr><td colspan="6">봉사 기록이 없습니다.</td></tr>
+		<ui:empty icon="inbox" title="봉사 기록이 없습니다" description="봉사를 등록하면 여기에서 승인 상태를 확인할 수 있습니다."/>
+		<% } else { %>
+		<div class="ui-table-wrap">
+		<table class="ui-table is-stack">
+			<thead>
+			<tr>
+				<th>활동일</th>
+				<th>기관명</th>
+				<th>시간</th>
+				<th>증빙</th>
+				<th>상태</th>
+				<th><span class="sr-only">관리</span></th>
+			</tr>
+			</thead>
+			<tbody>
+			<% for(VolunteerDTO v : list) { %>
+			<tr>
+				<td class="num muted"><%= esc(v.getVolDate()) %></td>
+				<td class="main">
+					<a href="volunteerForm.jsp?id=<%= v.getId() %>" style="text-decoration: none"><b><%= esc(v.getOrg()) %></b></a>
+					<% if("REJECTED".equals(v.getStatus())) { %><span class="ui-reason">반려 사유: <%= esc(v.getRejectReason()) %></span><% } %>
+				</td>
+				<td class="num"><%= ExportServlet.formatMinutes(v.getMinutes()) %></td>
+				<td class="num muted"><span class="only-mobile">증빙 </span><%= v.getFileCount() %>개</td>
+				<td class="state"><ui:badge text='<%= statusName(v.getStatus()) %>' tone='<%= Html.statusTone(v.getStatus()) %>'/></td>
+				<td class="right action">
+					<% if("DRAFT".equals(v.getStatus())) { %>
+						<a class="ui-btn ui-btn-sm" href="volunteerForm.jsp?id=<%= v.getId() %>">수정</a>
+					<% } else if("REJECTED".equals(v.getStatus())) { %>
+						<a class="ui-btn ui-btn-sm" href="volunteerForm.jsp?copy=<%= v.getId() %>">다시 작성</a>
+					<% } else { %>
+						<a class="ui-btn ui-btn-sm" href="volunteerForm.jsp?id=<%= v.getId() %>">상세</a>
+					<% } %>
+				</td>
+			</tr>
+			<% } %>
+			</tbody>
+		</table>
+		</div>
 		<% } %>
-		<% for(VolunteerDTO v : list) { %>
-		<tr>
-			<td><%= esc(v.getVolDate()) %></td>
-			<td class="left">
-				<a href="volunteerForm.jsp?id=<%= v.getId() %>"><%= esc(v.getOrg()) %></a>
-				<% if("REJECTED".equals(v.getStatus())) { %><div class="reason">반려 사유: <%= esc(v.getRejectReason()) %></div><% } %>
-			</td>
-			<td><%= ExportServlet.formatMinutes(v.getMinutes()) %></td>
-			<td><%= v.getFileCount() %></td>
-			<td class="st-<%= esc(v.getStatus()) %>"><%= statusName(v.getStatus()) %></td>
-			<td>
-				<% if("DRAFT".equals(v.getStatus())) { %>
-					<a href="volunteerForm.jsp?id=<%= v.getId() %>">수정</a>
-				<% } else if("REJECTED".equals(v.getStatus())) { %>
-					<a href="volunteerForm.jsp?copy=<%= v.getId() %>">다시 작성</a>
-				<% } else { %>
-					<a href="volunteerForm.jsp?id=<%= v.getId() %>">상세</a>
-				<% } %>
-			</td>
-		</tr>
-		<% } %>
-	</table>
-</div>
-</section>
+	</section>
+</main>
 
 <jsp:include page="../footer.jsp" />
 </body>

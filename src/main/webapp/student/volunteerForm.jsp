@@ -1,5 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags/ui" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.util.Collection" %>
 <%@ page import="java.util.HashSet" %>
@@ -20,6 +21,7 @@
 <%@ page import="kr.hs.gsm.test.api.ApiServlet" %>
 <%@ page import="kr.hs.gsm.test.api.VolunteerServlet" %>
 <%@ page import="kr.hs.gsm.test.web.ExportServlet" %>
+<%@ page import="kr.hs.gsm.test.web.Html" %>
 <%!
 	//화면 1 봉사 등록·상세·수정·삭제 (V-01) - 담당: 김민아
 	//※ 파일 업로드(multipart)를 받기 위해 web.xml 에 이 JSP 를 <multipart-config> 와 함께 등록해 두었다.
@@ -272,25 +274,12 @@
 	String today = LocalDate.now().toString();
 %>
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><%= vol == null ? "봉사 등록" : (isDraft ? "봉사 수정" : "봉사 상세") %></title>
-<style>
-	.vol { max-width: 520px; margin: 0 auto; }
-	.vol table { width: 100%; border-collapse: collapse; }
-	.vol th { width: 90px; text-align: left; padding: 8px 6px; vertical-align: top; }
-	.vol td { padding: 6px; }
-	.vol input[type=text], .vol input[type=date], .vol select, .vol textarea { width: 100%; box-sizing: border-box; padding: 8px; font-size: 15px; }
-	.vol textarea { height: 110px; }
-	.vol .hint { color: #888; font-size: 13px; }
-	.vol .msg { padding: 10px; background: #eff6ff; color: #1d4ed8; margin-bottom: 10px; }
-	.vol .warn { background: #fff7ed; color: #b45309; }
-	.vol .btns { text-align: center; margin-top: 16px; }
-	.vol .btns input { padding: 10px 18px; font-size: 15px; margin: 0 4px; }
-	.st-APPROVED { color: #15803d; } .st-REJECTED { color: #b91c1c; } .st-SUBMITTED { color: #b45309; } .st-DRAFT { color: #6b7280; }
-</style>
+<title><%= vol == null ? "봉사 등록" : (isDraft ? "봉사 수정" : "봉사 상세") %> - 봉사 활동 관리 서비스</title>
+<link rel="stylesheet" href="<%= ctx %>/css/ui.css">
 <script>
 	function doAction(action) {
 		var form = document.getElementById("volForm");
@@ -324,106 +313,111 @@
 <jsp:include page="../header.jsp" />
 <jsp:include page="../nav.jsp" />
 
-<section class="wrt-content">
-<div class="vol">
+<main class="ui ui-narrow">
 <% if(!isDraft) { %>
 	<!-- 상세 (제출·승인·반려 건은 수정 불가) -->
-	<h3>[봉사 상세]</h3>
-	<% if(!msg.isEmpty()) { %><p class="msg"><%= esc(msg) %></p><% } %>
-	<table border="1">
-		<tr><th>상태</th><td class="st-<%= esc(vol.getStatus()) %>"><b><%= statusName(vol.getStatus()) %></b></td></tr>
-		<% if("REJECTED".equals(vol.getStatus())) { %>
-		<tr><th>반려 사유</th><td><%= esc(vol.getRejectReason()) %></td></tr>
-		<% } %>
-		<tr><th>기관명</th><td><%= esc(vol.getOrg()) %></td></tr>
-		<tr><th>활동일</th><td><%= esc(vol.getVolDate()) %></td></tr>
-		<tr><th>시간</th><td><%= ExportServlet.formatMinutes(vol.getMinutes()) %></td></tr>
-		<tr><th>활동 내용</th><td><%= esc(vol.getContent()).replace("\n", "<br/>") %></td></tr>
-		<tr>
-			<th>증빙</th>
-			<td>
-			<% if(files.isEmpty()) { %>없음<% } %>
-			<% for(VolunteerFileDTO f : files) { %>
-				<a href="<%= ctx %>/volunteer/file?id=<%= f.getId() %>" target="_blank"><%= esc(f.getFileName()) %></a><br/>
-			<% } %>
-			</td>
-		</tr>
-	</table>
-	<div class="btns">
-		<% if("REJECTED".equals(vol.getStatus())) { %>
-			<input type="button" value="다시 작성" onclick="location.href='volunteerForm.jsp?copy=<%= vol.getId() %>'"/>
-		<% } %>
-		<input type="button" value="목록" onclick="location.href='myVolunteers.jsp'"/>
+	<div class="ui-page-header">
+		<h1>봉사 상세</h1>
+		<ui:badge text='<%= statusName(vol.getStatus()) %>' tone='<%= Html.statusTone(vol.getStatus()) %>'/>
 	</div>
-<% } else { %>
+	<% if(!msg.isEmpty()) { %><div class="ui-alert danger" role="alert"><ui:icon name="alert"/><div><%= esc(msg) %></div></div><% } %>
+	<% if("REJECTED".equals(vol.getStatus())) { %>
+	<div class="ui-alert danger"><ui:icon name="alert"/><div><b>반려 사유</b><%= esc(vol.getRejectReason()) %></div></div>
+	<% } %>
+	<section class="ui-card">
+		<dl class="ui-desc">
+			<div><dt>기관명</dt><dd><b><%= esc(vol.getOrg()) %></b></dd></div>
+			<div><dt>활동일</dt><dd class="num"><%= esc(vol.getVolDate()) %></dd></div>
+			<div><dt>시간</dt><dd class="num"><%= ExportServlet.formatMinutes(vol.getMinutes()) %></dd></div>
+			<div><dt>활동 내용</dt><dd><%= esc(vol.getContent()).replace("\n", "<br/>") %></dd></div>
+			<div>
+				<dt>증빙</dt>
+				<dd>
+				<% if(files.isEmpty()) { %><span class="muted">없음</span><% } %>
+				<% for(VolunteerFileDTO f : files) { %>
+					<a class="ui-link" href="<%= ctx %>/volunteer/file?id=<%= f.getId() %>" target="_blank"><%= esc(f.getFileName()) %></a><br/>
+				<% } %>
+				</dd>
+			</div>
+		</dl>
+		<div class="ui-form-footer">
+			<span class="spacer"></span>
+			<a class="ui-btn" href="myVolunteers.jsp">목록</a>
+			<% if("REJECTED".equals(vol.getStatus())) { %>
+			<a class="ui-btn ui-btn-primary" href="volunteerForm.jsp?copy=<%= vol.getId() %>">다시 작성</a>
+			<% } %>
+		</div>
+	</section>
+<% } else {
+	String tone = overWarn ? "warning" : "임시저장되었습니다.".equals(msg) ? "success" : "danger";
+%>
 	<!-- 등록 / 임시저장 건 수정 -->
-	<h3><%= vol == null ? "[봉사 등록]" : "[봉사 수정 - 임시저장]" %></h3>
-	<% if(!msg.isEmpty()) { %><p class="msg<%= overWarn ? " warn" : "" %>"><%= esc(msg) %></p><% } %>
+	<div class="ui-page-header">
+		<div>
+			<h1><%= vol == null ? "봉사 등록" : "봉사 수정" %></h1>
+			<p>제출하면 수정할 수 없습니다. 아직 작성 중이라면 임시저장하세요.</p>
+		</div>
+		<% if(vol != null) { %><ui:badge text="임시저장"/><% } %>
+	</div>
+	<% if(!msg.isEmpty()) { %><div class="ui-alert <%= tone %>" role="alert"><ui:icon name='<%= "success".equals(tone) ? "check" : "alert" %>'/><div><%= esc(msg) %></div></div><% } %>
 
-	<form id="volForm" method="post" action="volunteerForm.jsp" enctype="multipart/form-data">
+	<form class="ui-card" id="volForm" method="post" action="volunteerForm.jsp" enctype="multipart/form-data">
 		<input type="hidden" name="action" value=""/>
 		<input type="hidden" name="id" value="<%= vol == null ? "" : vol.getId() %>"/>
-		<table>
-			<tr>
-				<th>기관명</th>
-				<td><input type="text" name="org" maxlength="33" required value="<%= esc(view.getOrg()) %>"/></td>
-			</tr>
-			<tr>
-				<th>활동일</th>
-				<td><input type="date" name="volDate" max="<%= today %>" required value="<%= esc(view.getVolDate()) %>"/></td>
-			</tr>
-			<tr>
-				<th>시간</th>
-				<td>
-					<select name="minutes" required>
-						<option value="">선택</option>
-						<% for(int m = 30; m <= MAX_DAY_MINUTES; m += 30) { %>
-							<option value="<%= m %>" <%= m == view.getMinutes() ? "selected" : "" %>><%= m % 60 == 0 ? String.valueOf(m / 60) : String.valueOf(m / 60.0) %>시간 (<%= ExportServlet.formatMinutes(m) %>)</option>
-						<% } %>
-					</select>
-					<div class="hint">0.5시간 단위, 분으로 저장됩니다.</div>
-				</td>
-			</tr>
-			<tr>
-				<th>활동 내용</th>
-				<td><textarea name="content" maxlength="330"><%= esc(view.getContent()) %></textarea></td>
-			</tr>
-			<tr>
-				<th>증빙</th>
-				<td>
-					<% for(VolunteerFileDTO f : files) { %>
-						<div>
-							<a href="<%= ctx %>/volunteer/file?id=<%= f.getId() %>" target="_blank"><%= esc(f.getFileName()) %></a>
-							<label><input type="checkbox" class="delFile" name="deleteFileIds" value="<%= f.getId() %>" onchange="refreshFiles()"/> 삭제</label>
-						</div>
+		<div class="ui-fields">
+			<div class="ui-field full">
+				<label class="ui-label" for="org">기관명</label>
+				<input class="ui-input" type="text" id="org" name="org" maxlength="33" required value="<%= esc(view.getOrg()) %>"/>
+			</div>
+			<div class="ui-field">
+				<label class="ui-label" for="volDate">활동일</label>
+				<input class="ui-input" type="date" id="volDate" name="volDate" max="<%= today %>" required value="<%= esc(view.getVolDate()) %>"/>
+			</div>
+			<div class="ui-field">
+				<label class="ui-label" for="minutes">시간</label>
+				<select class="ui-select" id="minutes" name="minutes" required>
+					<option value="">선택</option>
+					<% for(int m = 30; m <= MAX_DAY_MINUTES; m += 30) { %>
+						<option value="<%= m %>" <%= m == view.getMinutes() ? "selected" : "" %>><%= m % 60 == 0 ? String.valueOf(m / 60) : String.valueOf(m / 60.0) %>시간 (<%= ExportServlet.formatMinutes(m) %>)</option>
 					<% } %>
-					<% for(int i = 0; i < MAX_FILES; i++) { %>
-						<div style="<%= i >= remain ? "display:none" : "" %>">
-							<input type="file" name="files" accept=".pdf,.jpg,.jpeg,.png" <%= i >= remain ? "disabled" : "" %>/>
-						</div>
-					<% } %>
-					<div class="hint">사진·PDF (pdf, jpg, jpeg, png), 1개당 10MB, 최대 <%= MAX_FILES %>개</div>
-				</td>
-			</tr>
+				</select>
+				<p class="ui-hint">0.5시간 단위로 선택합니다.</p>
+			</div>
+			<div class="ui-field full">
+				<label class="ui-label" for="content">활동 내용</label>
+				<textarea class="ui-input ui-textarea" id="content" name="content" maxlength="330"><%= esc(view.getContent()) %></textarea>
+			</div>
+			<div class="ui-field full">
+				<span class="ui-label">증빙</span>
+				<% for(VolunteerFileDTO f : files) { %>
+					<div class="ui-attached">
+						<a class="ui-link" href="<%= ctx %>/volunteer/file?id=<%= f.getId() %>" target="_blank"><%= esc(f.getFileName()) %></a>
+						<label><input type="checkbox" class="delFile" name="deleteFileIds" value="<%= f.getId() %>" onchange="refreshFiles()"/> 삭제</label>
+					</div>
+				<% } %>
+				<% for(int i = 0; i < MAX_FILES; i++) { %>
+					<div class="ui-upload" style="<%= i >= remain ? "display:none" : "" %>">
+						<input type="file" name="files" aria-label="증빙 파일 <%= i + 1 %>" accept=".pdf,.jpg,.jpeg,.png" <%= i >= remain ? "disabled" : "" %>/>
+					</div>
+				<% } %>
+				<p class="ui-hint">사진·PDF (pdf, jpg, jpeg, png), 1개당 10MB, 최대 <%= MAX_FILES %>개</p>
+			</div>
 			<% if(overWarn) { %>
-			<tr>
-				<th></th>
-				<td><label><input type="checkbox" name="confirmOver" value="Y"/> 같은 날 8시간을 넘는 것을 확인했고, 그대로 제출합니다.</label></td>
-			</tr>
+			<label class="ui-check full"><input type="checkbox" name="confirmOver" value="Y"/> 같은 날 8시간을 넘는 것을 확인했고, 그대로 제출합니다.</label>
 			<% } %>
-		</table>
-		<div class="btns">
+		</div>
+		<div class="ui-form-footer">
 			<% if(vol != null) { %>
-				<input type="button" value="삭제" onclick="doAction('delete')"/>
+			<button class="ui-btn ui-btn-danger" type="button" onclick="doAction('delete')">삭제</button>
 			<% } %>
-			<input type="button" value="임시저장" onclick="doAction('save')"/>
-			<input type="button" value="제출" onclick="doAction('submit')"/>
+			<span class="spacer"></span>
+			<a class="ui-btn ui-btn-ghost" href="myVolunteers.jsp">목록</a>
+			<button class="ui-btn" type="button" onclick="doAction('save')">임시저장</button>
+			<button class="ui-btn ui-btn-primary" type="button" onclick="doAction('submit')">제출</button>
 		</div>
 	</form>
-	<p style="text-align:center"><a href="myVolunteers.jsp">내 봉사 내역으로</a></p>
 <% } %>
-</div>
-</section>
+</main>
 
 <jsp:include page="../footer.jsp" />
 </body>
