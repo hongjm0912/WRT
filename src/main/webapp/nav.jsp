@@ -20,7 +20,6 @@
 <% if(ApiServlet.ROLE_TEACHER.equals(navUser.getRole())) { %>
 		<%= item(ctx, "/teacher/volunteerInbox.jsp", current, "봉사 승인함") %>
 		<%= item(ctx, "/teacher/classStatus.jsp", current, "반·학년 현황") %>
-		<%= item(ctx, "/teacher/settings.jsp", current, "명단 설정") %>
 <% } else { %>
 		<%= item(ctx, "/student/home.jsp", current, "홈") %>
 		<%= item(ctx, "/student/volunteerForm.jsp", current, "봉사 등록") %>

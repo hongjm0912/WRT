@@ -188,9 +188,7 @@
 			</div>
 
 			<% if(list.isEmpty()) { %>
-			<ui:empty icon="users" title="조회된 학생이 없습니다" description="학년·반 조건을 바꾸거나 명단을 먼저 등록하세요.">
-				<a class="ui-btn" href="${pageContext.request.contextPath}/teacher/settings">명단 설정으로 이동</a>
-			</ui:empty>
+			<ui:empty icon="users" title="조회된 학생이 없습니다" description="학년·반 조건을 바꿔 보세요. 학생은 DataGSM으로 처음 로그인하면 자동으로 등록됩니다."/>
 			<% } else { %>
 			<div class="ui-table-wrap">
 				<table class="ui-table">
