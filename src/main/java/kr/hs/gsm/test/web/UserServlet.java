@@ -14,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
+import kr.hs.gsm.test.CredentialDAO;
 import kr.hs.gsm.test.UserCsvParser;
 import kr.hs.gsm.test.UserDAO;
 import kr.hs.gsm.test.UserDTO;
@@ -25,13 +26,14 @@ import kr.hs.gsm.test.api.ApiServlet;
  *   GET  /user/template.csv  업로드 양식 다운로드
  *   결과 메시지는 세션 importMsg / importErrors 에 잠깐 담고, settings.jsp 가 한 번 보여 준 뒤 지운다.
  */
-@WebServlet(urlPatterns = {"/user/import", "/user/template.csv"})
+@WebServlet(urlPatterns = {"/user/import", "/user/template.csv", "/user/reset", "/user/credentials.csv", "/user/credentials/clear"})
 @MultipartConfig(maxFileSize = 5 * 1024 * 1024, maxRequestSize = 6 * 1024 * 1024)
 public class UserServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
 	public static final String MSG = "importMsg";
 	public static final String ERRORS = "importErrors";
+	public static final String CREDS = "importCreds";	//방금 발급한 임시 비밀번호 목록 {이메일, 이름, 임시 비밀번호} - 내려받거나 숨기면 지움
 
 	//양식 다운로드
 	@Override
@@ -40,8 +42,31 @@ public class UserServlet extends HttpServlet {
 			response.sendError(403, "교사만 사용할 수 있습니다.");
 			return;
 		}
-		if(!"/user/template.csv".equals(request.getServletPath())) {
-			response.sendError(405, "명단 업로드는 POST 로 보내세요.");
+		String path = request.getServletPath();
+		if("/user/credentials/clear".equals(path)) {	//임시 비밀번호 목록 숨기기
+			request.getSession().removeAttribute(CREDS);
+			response.sendRedirect(request.getContextPath() + "/teacher/settings");
+			return;
+		}
+		if("/user/credentials.csv".equals(path)) {	//임시 비밀번호 목록 내려받기 (내려받으면 목록을 지움)
+			@SuppressWarnings("unchecked")
+			List<String[]> creds = (List<String[]>) request.getSession().getAttribute(CREDS);
+			if(creds == null || creds.isEmpty()) {
+				response.sendError(404, "내려받을 임시 비밀번호 목록이 없습니다.");
+				return;
+			}
+			response.setContentType("text/csv; charset=UTF-8");
+			response.setHeader("Content-Disposition", "attachment; filename=\"temp_passwords.csv\"; filename*=UTF-8''%EC%9E%84%EC%8B%9C%EB%B9%84%EB%B0%80%EB%B2%88%ED%98%B8.csv");
+			response.setHeader("Cache-Control", "no-store");
+			PrintWriter w = response.getWriter();
+			w.print('﻿');
+			w.print("email,name,temp_password\r\n");
+			for(String[] c : creds) w.print(csv(c[0]) + "," + csv(c[1]) + "," + csv(c[2]) + "\r\n");
+			request.getSession().removeAttribute(CREDS);
+			return;
+		}
+		if(!"/user/template.csv".equals(path)) {
+			response.sendError(405, "이 주소는 POST 로 보내세요.");
 			return;
 		}
 		response.setContentType("text/csv; charset=UTF-8");
@@ -61,6 +86,24 @@ public class UserServlet extends HttpServlet {
 		String back = request.getContextPath() + "/teacher/settings";
 		if(teacher(request) == null) {
 			response.sendRedirect(request.getContextPath() + "/login.jsp");
+			return;
+		}
+
+		//학생 비밀번호 재설정: 새 임시 비밀번호를 만들어 한 번만 보여 줌
+		if("/user/reset".equals(request.getServletPath())) {
+			long id = 0;
+			try { id = Long.parseLong(request.getParameter("id")); } catch (Exception ignore) {}
+			UserDTO target = id == 0 ? null : new UserDAO().getUser(id);
+			String temp = target == null ? null : new CredentialDAO().resetPassword(id);
+			if(temp == null) {
+				flash(session, "비밀번호를 다시 만들지 못했습니다. 학생 계정인지 확인하세요.", new ArrayList<String>());
+			} else {
+				List<String[]> one = new ArrayList<String[]>();
+				one.add(new String[]{target.getEmail(), target.getName(), temp});
+				session.setAttribute(CREDS, one);
+				flash(session, target.getName() + " 학생의 임시 비밀번호를 새로 만들었습니다.", new ArrayList<String>());
+			}
+			response.sendRedirect(back);
 			return;
 		}
 
@@ -86,14 +129,28 @@ public class UserServlet extends HttpServlet {
 				msg = csv.getFileError() != null ? csv.getFileError() : "형식이 틀린 행이 있어 하나도 등록하지 않았습니다.";
 				errors = csv.getErrors();
 			} else {
-				int imported = new UserDAO().importUsers(csv.getUsers());
-				msg = imported > 0 ? imported + "명을 등록했습니다."
-						: "이미 등록된 이메일이 있어 하나도 등록하지 않았습니다.";
+				//등록하면서 사람마다 임시 비밀번호를 만든다 (DB 에는 암호화된 값만 저장)
+				java.util.Map<String, String> temps = new java.util.LinkedHashMap<String, String>();
+				int imported = new CredentialDAO().importWithPasswords(csv.getUsers(), temps);
+				if(imported > 0) {
+					List<String[]> creds = new ArrayList<String[]>();
+					for(UserDTO u : csv.getUsers()) creds.add(new String[]{u.getEmail(), u.getName(), temps.get(u.getEmail())});
+					session.setAttribute(CREDS, creds);
+					msg = imported + "명을 등록했습니다.";
+				} else {
+					msg = "이미 등록된 이메일이 있어 하나도 등록하지 않았습니다.";
+				}
 			}
 		}
 		flash(session, msg, errors);
 		response.sendRedirect(back);
 	}//doPost()
+
+	//CSV 한 칸 (쉼표·따옴표가 들어 있으면 따옴표로 감쌈)
+	private static String csv(String v) {
+		if(v == null) return "";
+		return v.contains(",") || v.contains("\"") ? "\"" + v.replace("\"", "\"\"") + "\"" : v;
+	}
 
 	private void flash(HttpSession session, String msg, List<String> errors) {
 		session.setAttribute(MSG, msg);

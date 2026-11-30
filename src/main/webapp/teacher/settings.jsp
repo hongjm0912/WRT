@@ -30,7 +30,11 @@
 	List<String> errors = (List<String>) session.getAttribute(UserServlet.ERRORS);
 	session.removeAttribute(UserServlet.MSG);
 	session.removeAttribute(UserServlet.ERRORS);
-	boolean success = msg != null && msg.endsWith("등록했습니다.");
+	boolean success = msg != null && (msg.endsWith("등록했습니다.") || msg.endsWith("만들었습니다."));
+
+	// ②-1 방금 발급한 임시 비밀번호 (내려받거나 숨기기 전까지 보여 줌. DB 에는 암호화된 값만 있어 다시 볼 수 없음)
+	@SuppressWarnings("unchecked")
+	List<String[]> creds = (List<String[]>) session.getAttribute(UserServlet.CREDS);
 
 	request.setAttribute("pageDescription", "학생과 교사 계정을 CSV 파일로 한 번에 등록합니다. 등록된 계정만 로그인할 수 있습니다.");
 %>
@@ -79,6 +83,31 @@
 	</div>
 	<% } %>
 
+	<% if(creds != null && !creds.isEmpty()) { %>
+	<section class="ui-card" style="margin-bottom: 20px">
+		<div class="ui-card-header">
+			<div>
+				<h2>임시 비밀번호 <span class="muted" style="font-weight: 500"><%= creds.size() %>명</span></h2>
+				<p>학생에게 이메일과 임시 비밀번호를 전해 주세요. 첫 로그인 때 학생이 새 비밀번호를 정합니다. <b>이 화면을 닫으면 다시 볼 수 없으니 지금 내려받으세요.</b></p>
+			</div>
+			<div class="ui-page-actions">
+				<a class="ui-btn ui-btn-primary" href="<%= ctx %>/user/credentials.csv"><ui:icon name="download"/>CSV로 내려받기</a>
+				<a class="ui-btn" href="<%= ctx %>/user/credentials/clear">확인했어요(숨기기)</a>
+			</div>
+		</div>
+		<div class="ui-card-body">
+			<table class="cred-table">
+				<thead><tr><th>이메일(아이디)</th><th>이름</th><th>임시 비밀번호</th></tr></thead>
+				<tbody>
+				<% for(String[] c : creds) { %>
+					<tr><td><%= Html.esc(c[0]) %></td><td><%= Html.esc(c[1]) %></td><td class="pw"><%= Html.esc(c[2]) %></td></tr>
+				<% } %>
+				</tbody>
+			</table>
+		</div>
+	</section>
+	<% } %>
+
 	<section class="ui-card">
 		<div class="ui-card-header">
 			<div>
@@ -115,7 +144,7 @@
 		<div class="ui-table-wrap">
 			<table class="ui-table">
 				<thead>
-					<tr><th>학생</th><th>학년·반·번호</th><th>역할</th><th>등록일</th></tr>
+					<tr><th>학생</th><th>학년·반·번호</th><th>역할</th><th>등록일</th><th><span class="sr-only">비밀번호</span></th></tr>
 				</thead>
 				<tbody>
 				<% for(UserDTO u : list) {
@@ -127,6 +156,12 @@
 						<td class="num"><%= u.getGrade() %>학년 <%= u.getClassNo() %>반 <%= u.getStudentNo() == null ? "-" : u.getStudentNo() %>번</td>
 						<td><ui:badge text="학생" tone="brand"/></td>
 						<td class="num muted"><%= Html.esc(u.getCreatedAt() == null ? "" : u.getCreatedAt().substring(0, 10)) %></td>
+						<td>
+							<form method="post" action="<%= ctx %>/user/reset" onsubmit="return confirm('<%= Html.esc(u.getName()) %> 학생의 임시 비밀번호를 새로 만들까요? 기존 비밀번호는 쓸 수 없게 됩니다.');">
+								<input type="hidden" name="id" value="<%= u.getId() %>"/>
+								<button class="ui-btn ui-btn-sm" type="submit">비밀번호 재설정</button>
+							</form>
+						</td>
 					</tr>
 				<% } %>
 				</tbody>
