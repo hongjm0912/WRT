@@ -14,7 +14,14 @@ public class UserDTO implements Serializable {
 	private Integer classNo;	//반
 	private Integer studentNo;	//번호
 	private String createdAt;
+	private boolean mustChange;	//임시 비밀번호라 첫 로그인 때 바꿔야 함 (비밀번호 로그인에서만 true)
 
+	public boolean isMustChange() {
+		return mustChange;
+	}
+	public void setMustChange(boolean mustChange) {
+		this.mustChange = mustChange;
+	}
 	public long getId() {
 		return id;
 	}

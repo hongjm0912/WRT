@@ -40,6 +40,8 @@ CREATE TABLE users (
 	class_no    NUMBER(2),                  -- 반
 	student_no  NUMBER(2),                  -- 번호
 	created_at  TIMESTAMP      DEFAULT SYSTIMESTAMP NOT NULL,
+	password_hash VARCHAR2(200),            -- 이메일·비밀번호 로그인용 암호화된 비밀번호 (NULL 이면 비밀번호 로그인 불가)
+	must_change CHAR(1)        DEFAULT 'N', -- 'Y' 면 첫 로그인 때 비밀번호를 바꿔야 함 (임시 비밀번호)
 	CONSTRAINT pk_users       PRIMARY KEY (id),
 	CONSTRAINT uk_users_email UNIQUE (email),
 	CONSTRAINT ck_users_role  CHECK (role IN ('STUDENT', 'TEACHER'))

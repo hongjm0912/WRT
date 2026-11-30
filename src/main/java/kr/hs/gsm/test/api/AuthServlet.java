@@ -19,6 +19,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import kr.hs.gsm.test.CredentialDAO;
 import kr.hs.gsm.test.UserDAO;
 import kr.hs.gsm.test.UserDTO;
 
@@ -41,6 +42,10 @@ public class AuthServlet extends ApiServlet {
 	@Override
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
 		String[] parts = pathParts(req);
+		if(parts.length == 1 && parts[0].equals("login")) {
+			passwordLogin(req, resp);
+			return;
+		}
 		if(parts.length != 1 || !parts[0].equals("google")) throw ApiException.notFound("잘못된 경로입니다.");
 
 		JsonObject body = readJson(req);
@@ -62,6 +67,44 @@ public class AuthServlet extends ApiServlet {
 		userBody.put("role", user.getRole());
 		json(resp, 200, result("user", userBody));
 	}//doPost()
+
+	//이메일·비밀번호 로그인 (명단에 등록된 계정, 비밀번호는 암호화되어 저장됨)
+	//연속으로 5번 틀리면 10분 동안 그 이메일(과 접속 주소)의 로그인을 막는다.
+	private static final int MAX_FAILS = 5;
+	private static final long LOCK_MILLIS = 10 * 60 * 1000L;
+	private static final Map<String, long[]> FAILS = new java.util.concurrent.ConcurrentHashMap<String, long[]>();	//키 → {실패 횟수, 첫 실패 시각}
+
+	private void passwordLogin(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+		JsonObject body = readJson(req);
+		String email = required(str(body, "email"), "email").trim().toLowerCase();
+		String password = required(str(body, "password"), "password");
+
+		String key = email + "|" + req.getRemoteAddr();
+		long now = System.currentTimeMillis();
+		long[] f = FAILS.get(key);
+		if(f != null && now - f[1] > LOCK_MILLIS) { FAILS.remove(key); f = null; }
+		if(f != null && f[0] >= MAX_FAILS) {
+			throw new ApiException(429, "TOO_MANY_ATTEMPTS", "비밀번호를 여러 번 틀렸습니다. 10분 뒤에 다시 시도하세요.");
+		}
+
+		UserDTO user = new CredentialDAO().authenticate(email, password);
+		if(user == null) {
+			if(f == null) FAILS.put(key, new long[]{1, now}); else f[0]++;
+			throw new ApiException(401, "INVALID_CREDENTIALS", "이메일 또는 비밀번호가 맞지 않습니다.");
+		}
+		FAILS.remove(key);
+
+		HttpSession old = req.getSession(false);
+		if(old != null) old.invalidate();
+		req.getSession(true).setAttribute(SESSION_USER, user);
+
+		Map<String, Object> userBody = new LinkedHashMap<String, Object>();
+		userBody.put("id", user.getId());
+		userBody.put("name", user.getName());
+		userBody.put("role", user.getRole());
+		userBody.put("mustChange", user.isMustChange());
+		json(resp, 200, result("user", userBody));
+	}//passwordLogin()
 
 	//Google ID 토큰 검증 후 이메일 반환
 	private String verifyGoogleToken(String idToken) throws IOException {
