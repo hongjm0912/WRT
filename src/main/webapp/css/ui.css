@@ -172,6 +172,24 @@ svg.icon { width: 18px; height: 18px; flex: none; }
 .ui-empty-icon { width: 48px; height: 48px; margin: 0 auto 12px; border-radius: 12px; display: grid; place-items: center; background: var(--gray-100); color: var(--gray-500); }
 .ui-empty h3 { font-size: 16px; margin: 0 0 4px; }
 .ui-empty p { margin: 0 0 16px; color: var(--gray-500); }
+.ui-empty-mascot { margin: 0 auto 10px; }
+
+/* ---------- 마스코트 체키 (ui:mascot) ---------- */
+.ui-mascot { display: inline-block; line-height: 0; --mc-ink: #1e3a8a; }
+.ui-mascot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.mc-shadow { fill: var(--brand-100); opacity: .7; }
+.mc-body { fill: var(--brand-50); stroke: var(--brand); stroke-width: 3; }
+.mc-check { fill: none; stroke: var(--brand); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.mc-eye { fill: var(--mc-ink); transform-box: fill-box; transform-origin: center; animation: mc-blink 4.2s infinite; }
+.mc-cheek { fill: #f4b8c4; opacity: .65; }
+.mc-mouth { fill: none; stroke: var(--mc-ink); stroke-width: 3; stroke-linecap: round; }
+.mc-hand { fill: var(--brand-50); stroke: var(--brand); stroke-width: 3; }
+.mc-body-g { transform-box: fill-box; transform-origin: center bottom; animation: mc-bob 2.8s ease-in-out infinite; }
+@keyframes mc-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes mc-bob { 50% { transform: translateY(-4px) rotate(-1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .mc-eye, .mc-body-g { animation: none; } }
+.ui-alert.has-mascot { align-items: center; }
+.ui-alert.has-mascot .ui-mascot { flex: none; }
 
 /* ---------- 알림 줄 ---------- */
 .ui-alert { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid; margin-bottom: 20px; }
@@ -264,6 +282,7 @@ svg.icon { width: 18px; height: 18px; flex: none; }
 /* ---------- 로그인 (login.jsp) ---------- */
 .ui.login { max-width: 440px; margin: auto; padding-top: 28vh; padding-bottom: 0; }
 .login .ui-card { padding: 44px 36px 36px; text-align: center; box-shadow: var(--shadow-lg); border-radius: var(--radius-lg); }
+.login-mascot { margin: -14px 0 4px; }
 .login-logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
 .login-name { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--gray-900); }
 .login .lead { margin: 0 0 28px; color: var(--gray-500); font-size: 14px; line-height: 1.6; }
