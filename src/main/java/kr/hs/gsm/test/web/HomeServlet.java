@@ -20,9 +20,10 @@ import kr.hs.gsm.test.api.ApiServlet;
 /**
  * 역할별 홈·현황 화면 - DAO 로 데이터를 조회해서 request 에 담고 JSP 로 forward
  *   GET /teacher/status   → teacher/classStatus.jsp  반·학년 현황 (기능 4, 담당: 김지유)
- *   학생 명단은 DataGSM 로그인 때 자동 등록되므로 명단 설정 화면은 없다.
+ *   GET /teacher/settings → teacher/settings.jsp     명단 설정     (담당: 김지유)
+ *   /student/home, /teacher/home 은 류수연 담당 (화면이 생기면 urlPatterns 에 추가)
  */
-@WebServlet(urlPatterns = {"/teacher/status"})
+@WebServlet(urlPatterns = {"/teacher/status", "/teacher/settings"})
 public class HomeServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
@@ -76,6 +77,12 @@ public class HomeServlet extends HttpServlet {
 				}
 			}
 			request.getRequestDispatcher("/teacher/classStatus.jsp").forward(request, response);
+		} else {
+			//③-2 명단 설정: 학년·반·검색어로 학생 명단 조회
+			String q = request.getParameter("q");
+			request.setAttribute("q", q == null ? "" : q.trim());
+			request.setAttribute("list", dao.getStudentList(grade, classNo, q));
+			request.getRequestDispatcher("/teacher/settings.jsp").forward(request, response);
 		}
 	}//doGet()
 
