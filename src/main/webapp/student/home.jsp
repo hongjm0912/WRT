@@ -157,6 +157,16 @@
 	</div>
 <% } %>
 
+<% if(done) { %>
+	<div class="ui-alert success has-mascot">
+		<ui:mascot size="48"/>
+		<div>
+			<b>목표를 달성했어요!</b>
+			이번 학기 <%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES) %>를 모두 채웠어요. 수고했어요.
+		</div>
+	</div>
+<% } %>
+
 	<div class="ui-stats">
 		<ui:stat label="승인된 시간" value='<%= ExportServlet.formatMinutes(totalMinutes) %>' hint='<%= "승인 " + approvedCount + "건" %>' icon="check" tone="success"/>
 		<div class="ui-card ui-stat">
@@ -208,7 +218,7 @@
 				<a class="ui-link" href="<%= ctx %>/student/myVolunteers.jsp">전체 보기</a>
 			</div>
 <% if(recent.isEmpty()) { %>
-			<ui:empty icon="inbox" title="아직 봉사 기록이 없습니다" description="봉사를 다녀왔다면 첫 기록을 등록해 보세요.">
+			<ui:empty icon="inbox" mascot="true" title="아직 봉사 기록이 없습니다" description="봉사를 다녀왔다면 첫 기록을 등록해 보세요.">
 				<a class="ui-btn" href="${pageContext.request.contextPath}/student/volunteerForm.jsp">봉사 등록하기</a>
 			</ui:empty>
 <% } else { %>

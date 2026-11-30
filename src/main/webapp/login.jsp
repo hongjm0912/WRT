@@ -41,6 +41,7 @@
 <body>
 <main class="ui login">
 	<div class="ui-card">
+		<div class="login-mascot"><ui:mascot size="84"/></div>
 		<div class="login-logo">
 			<span class="login-name">vscode</span>
 		</div>
