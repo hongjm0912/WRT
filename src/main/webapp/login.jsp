@@ -55,6 +55,16 @@
 			DataGSM으로 로그인
 		</a>
 
+		<div class="login-or"><span>또는 이메일로 로그인</span></div>
+		<form class="pw-form" onsubmit="return pwLogin(event)">
+			<label class="sr-only" for="pwEmail">이메일</label>
+			<input class="ui-input" type="email" id="pwEmail" placeholder="이메일 (예: s25001@gsm.hs.kr)" autocomplete="username" required/>
+			<label class="sr-only" for="pwPass">비밀번호</label>
+			<input class="ui-input" type="password" id="pwPass" placeholder="비밀번호" autocomplete="current-password" required/>
+			<button class="ui-btn ui-btn-block" type="submit">로그인</button>
+			<p class="ui-hint">선생님이 등록해 준 이메일과 임시 비밀번호로 처음 로그인해요.</p>
+		</form>
+
 		<% if(googleReady) { %>
 		<div id="google-btn"></div>
 		<% } %>
@@ -80,12 +90,19 @@
 	var msg = document.getElementById('msg');
 
 	function goHome(user) {
+		if(user.mustChange) { location.href = ctx + '/account/password.jsp'; return; }
 		location.href = ctx + (user.role === 'TEACHER' ? '/teacher/volunteerInbox.jsp' : '/student/home.jsp');
 	}
 
-	function postLogin(body) {
+	function pwLogin(e) {
+		e.preventDefault();
+		postLogin({email: document.getElementById('pwEmail').value.trim(), password: document.getElementById('pwPass').value}, '/api/v1/auth/login');
+		return false;
+	}
+
+	function postLogin(body, path) {
 		msg.textContent = '';
-		fetch(ctx + '/api/v1/auth/google', {
+		fetch(ctx + (path || '/api/v1/auth/google'), {
 			method: 'POST',
 			headers: {'Content-Type': 'application/json'},
 			body: JSON.stringify(body)
