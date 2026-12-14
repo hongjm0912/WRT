@@ -35,6 +35,7 @@ public class ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getConn() Exception!!!");
+			throw new DataAccessException("getConn", e);
 		}
 		return conn;
 	}//getConn()

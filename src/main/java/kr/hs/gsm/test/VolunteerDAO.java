@@ -100,6 +100,7 @@ public class VolunteerDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getVolunteerList() Exception!!!");
+			throw new DataAccessException("getVolunteerList", e);
 		} finally {
 			dbClose();
 		}
@@ -118,6 +119,7 @@ public class VolunteerDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getVolunteer() Exception!!!");
+			throw new DataAccessException("getVolunteer", e);
 		} finally {
 			dbClose();
 		}
@@ -376,6 +378,7 @@ public class VolunteerDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getFile() Exception!!!");
+			throw new DataAccessException("getFile", e);
 		} finally {
 			dbClose();
 		}
@@ -405,6 +408,7 @@ public class VolunteerDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getFileList() Exception!!!");
+			throw new DataAccessException("getFileList", e);
 		} finally {
 			dbClose();
 		}
@@ -469,6 +473,7 @@ public class VolunteerDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getDayMinutes() Exception!!!");
+			throw new DataAccessException("getDayMinutes", e);
 		} finally {
 			dbClose();
 		}

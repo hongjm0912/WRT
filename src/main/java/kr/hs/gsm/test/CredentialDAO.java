@@ -53,6 +53,7 @@ public class CredentialDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("authenticate() Exception!!!");
+			throw new DataAccessException("authenticate", e);
 		} finally {
 			dbClose();
 		}
@@ -143,6 +144,7 @@ public class CredentialDAO extends ProjectDAO {
 			credentials.clear();
 			e.printStackTrace();
 			System.out.println("importWithPasswords() Exception!!!");
+			if(!DataAccessException.isDuplicate(e)) throw new DataAccessException("importWithPasswords", e);
 		} finally {
 			dbClose();
 		}

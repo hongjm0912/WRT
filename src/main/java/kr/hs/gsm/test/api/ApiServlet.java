@@ -47,6 +47,9 @@ public abstract class ApiServlet extends HttpServlet {
 			}
 		} catch (ApiException e) {
 			error(resp, e.getStatus(), e.getCode(), e.getMessage());
+		} catch (kr.hs.gsm.test.DataAccessException e) {
+			e.printStackTrace();
+			error(resp, 503, "DB_UNAVAILABLE", "데이터베이스에 연결할 수 없습니다. 잠시 후 다시 시도하세요.");
 		} catch (Exception e) {
 			e.printStackTrace();
 			error(resp, 500, "INTERNAL_ERROR", "서버 오류가 발생했습니다.");

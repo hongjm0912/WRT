@@ -75,6 +75,7 @@ public class UserDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getUser() Exception!!!");
+			throw new DataAccessException("getUser", e);
 		} finally {
 			dbClose();
 		}
@@ -93,6 +94,7 @@ public class UserDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getUserByEmail() Exception!!!");
+			throw new DataAccessException("getUserByEmail", e);
 		} finally {
 			dbClose();
 		}
@@ -114,6 +116,7 @@ public class UserDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getStudentList() Exception!!!");
+			throw new DataAccessException("getStudentList", e);
 		} finally {
 			dbClose();
 		}
@@ -167,6 +170,7 @@ public class UserDAO extends ProjectDAO {
 			rollback();
 			e.printStackTrace();
 			System.out.println("importUsers() Exception!!!");
+			if(!DataAccessException.isDuplicate(e)) throw new DataAccessException("importUsers", e);
 		} finally {
 			dbClose();
 		}
@@ -185,6 +189,7 @@ public class UserDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getStudentSummary() Exception!!!");
+			throw new DataAccessException("getStudentSummary", e);
 		} finally {
 			dbClose();
 		}
@@ -206,6 +211,7 @@ public class UserDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getSummaryList() Exception!!!");
+			throw new DataAccessException("getSummaryList", e);
 		} finally {
 			dbClose();
 		}
@@ -247,6 +253,7 @@ public class UserDAO extends ProjectDAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("getClassStatus() Exception!!!");
+			throw new DataAccessException("getClassStatus", e);
 		} finally {
 			dbClose();
 		}
