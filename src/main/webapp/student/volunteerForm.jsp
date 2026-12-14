@@ -13,6 +13,7 @@
 <%@ page import="java.nio.file.Paths" %>
 <%@ page import="java.nio.file.StandardCopyOption" %>
 <%@ page import="java.time.LocalDate" %>
+<%@ page import="kr.hs.gsm.test.web.DateInput" %>
 <%@ page import="jakarta.servlet.http.Part" %>
 <%@ page import="kr.hs.gsm.test.UserDTO" %>
 <%@ page import="kr.hs.gsm.test.VolunteerDAO" %>
@@ -173,14 +174,16 @@
 		}
 
 		//입력값 검증
-		LocalDate date = null;
-		try { date = LocalDate.parse(form.getVolDate()); } catch (Exception e) { }
+		LocalDate date = DateInput.parse(form.getVolDate());
+		if(date != null) form.setVolDate(date.toString());	//저장·비교는 YYYY-MM-DD 로 통일
 		String error = null;
 		if(!isDraft) error = "제출된 기록은 수정할 수 없습니다.";
 		else if(!has(form.getOrg())) error = "기관명을 입력하세요.";
 		else if(bytes(form.getOrg()) > 100) error = "기관명이 너무 깁니다. (한글 33자 이내)";
-		else if(date == null) error = "활동일을 선택하세요.";
-		else if(date.isAfter(LocalDate.now())) error = "활동일은 오늘 이후로 선택할 수 없습니다.";
+		else if(!has(form.getVolDate())) error = "활동일을 입력하세요.";
+		else if(date == null) error = "활동일을 2007 09 08 처럼 연 월 일 순서로, 실제 있는 날짜로 입력하세요.";
+		else if(date.getYear() < 2000) error = "활동일의 연도를 확인하세요.";
+		else if(date.isAfter(LocalDate.now())) error = "활동일은 오늘보다 뒤일 수 없습니다.";
 		else if(form.getMinutes() <= 0 || form.getMinutes() % 30 != 0 || form.getMinutes() > MAX_DAY_MINUTES) error = "시간은 0.5시간 단위로 선택하세요.";
 		else if(bytes(form.getContent()) > 1000) error = "활동 내용이 너무 깁니다. (한글 330자 이내)";
 		else if(kept + uploads.size() > MAX_FILES) error = "증빙 파일은 최대 " + MAX_FILES + "개까지 첨부할 수 있습니다.";
@@ -275,7 +278,6 @@
 				+ "으로 8시간을 넘습니다. 임시저장해 두었으니 내용을 확인한 뒤 다시 제출하세요.";
 	}
 	int remain = MAX_FILES - files.size();
-	String today = LocalDate.now().toString();
 %>
 <!DOCTYPE html>
 <html lang="ko">
@@ -392,7 +394,8 @@
 			</div>
 			<div class="ui-field">
 				<label class="ui-label" for="volDate">활동일</label>
-				<input class="ui-input" type="date" id="volDate" name="volDate" max="<%= today %>" required value="<%= esc(view.getVolDate()) %>"/>
+				<input class="ui-input" type="text" id="volDate" name="volDate" inputmode="numeric" maxlength="12" autocomplete="off" required
+					pattern="<%= DateInput.HTML_PATTERN %>" title="연 월 일 순서로 입력하세요. 예: 2007 09 08" placeholder="예: 2007 09 08" value="<%= esc(view.getVolDate()) %>"/>
 			</div>
 			<div class="ui-field">
 				<label class="ui-label" for="minutes">시간</label>

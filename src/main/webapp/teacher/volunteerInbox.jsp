@@ -1,6 +1,8 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags/ui" %>
+<%@ page import="kr.hs.gsm.test.web.DateInput" %>
+<%@ page import="java.time.LocalDate" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.util.LinkedHashMap" %>
 <%@ page import="java.util.List" %>
@@ -110,12 +112,27 @@
 	for(String key : FILTERS) filter.put(key, request.getParameter(key));
 	if(filter.get("status") == null) filter.put("status", "SUBMITTED");
 
+	//기간은 직접 입력: 맞으면 YYYY-MM-DD 로 바꾸고, 틀리면 그 조건은 빼고 알려 준다
+	List<String> warnings = new ArrayList<String>();
+	Map<String, String> dates = new LinkedHashMap<String, String>();
+	for(String key : new String[] {"fromDate", "toDate"}) {
+		String raw = filter.get(key);
+		if(!has(raw)) continue;
+		LocalDate parsed = DateInput.parse(raw);
+		if(parsed == null) {
+			warnings.add(("fromDate".equals(key) ? "시작일" : "종료일") + "은 2007 09 08 처럼 입력하세요. (이 조건은 빼고 검색했습니다)");
+		} else {
+			filter.put(key, parsed.toString());
+			dates.put(key, parsed.toString());
+		}
+	}
+
 	VolunteerSearchDTO search = new VolunteerSearchDTO();
 	search.setGrade(toInt(filter.get("grade")));
 	search.setClassNo(toInt(filter.get("classNo")));
 	search.setStatus(filter.get("status"));
-	search.setFrom(filter.get("fromDate"));
-	search.setTo(filter.get("toDate"));
+	search.setFrom(dates.get("fromDate"));
+	search.setTo(dates.get("toDate"));
 	search.setOrg(filter.get("org"));
 	search.setMinMinutes(toInt(filter.get("minMinutes")));
 	search.setMaxMinutes(toInt(filter.get("maxMinutes")));
@@ -210,6 +227,9 @@
 	<div class="ui-page-header">
 		<ui:pageTitle section="교사" title="봉사 승인함" description="학생이 제출한 봉사 기록을 확인하고 승인하거나 반려합니다."/>
 	</div>
+	<% for(String warning : warnings) { %>
+	<div class="ui-alert warning" role="alert"><ui:icon name="alert"/><div><b><%= esc(warning) %></b></div></div>
+	<% } %>
 	<% if(!msg.isEmpty()) {
 		boolean ok = msg.contains("완료");
 	%>
@@ -256,8 +276,8 @@
 		<div class="ui-field wide">
 			<span class="ui-label">기간</span>
 			<div class="ui-range">
-				<input class="ui-input" type="date" name="fromDate" aria-label="시작일" value="<%= esc(filter.get("fromDate")) %>"/> ~
-				<input class="ui-input" type="date" name="toDate" aria-label="종료일" value="<%= esc(filter.get("toDate")) %>"/>
+				<input class="ui-input" type="text" name="fromDate" aria-label="시작일" inputmode="numeric" maxlength="12" autocomplete="off" pattern="<%= DateInput.HTML_PATTERN %>" title="예: 2007 09 08" placeholder="2007 09 08" value="<%= esc(filter.get("fromDate")) %>"/> ~
+				<input class="ui-input" type="text" name="toDate" aria-label="종료일" inputmode="numeric" maxlength="12" autocomplete="off" pattern="<%= DateInput.HTML_PATTERN %>" title="예: 2007 09 08" placeholder="2007 09 08" value="<%= esc(filter.get("toDate")) %>"/>
 			</div>
 		</div>
 		<div class="ui-field wide">
