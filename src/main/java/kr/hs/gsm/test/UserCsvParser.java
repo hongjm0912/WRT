@@ -3,7 +3,9 @@ package kr.hs.gsm.test;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.StringReader;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -26,9 +28,19 @@ public class UserCsvParser {
 	private final List<String> errors = new ArrayList<String>();
 	private String fileError;	//파일 전체 문제 (빈 파일, 헤더 틀림)
 
+	public static final int MAX_ROWS = 500;	//한 번에 등록할 수 있는 최대 인원 (비밀번호 암호화 시간 때문)
+
 	public static UserCsvParser parse(InputStream in) throws IOException {
 		UserCsvParser p = new UserCsvParser();
-		try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+		//UTF-8 이 아니면(엑셀 기본 저장 형식) 이름이 깨진 채 등록되므로 거절한다
+		String text;
+		try {
+			text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(in.readAllBytes())).toString();
+		} catch (CharacterCodingException e) {
+			p.fileError = "글자가 깨지는 파일입니다. 엑셀에서 \"CSV UTF-8(쉼표로 분리)\" 형식으로 저장해 주세요.";
+			return p;
+		}
+		try (BufferedReader reader = new BufferedReader(new StringReader(text))) {
 			String header = reader.readLine();
 			if(header == null) {
 				p.fileError = "빈 파일입니다.";
@@ -46,6 +58,10 @@ public class UserCsvParser {
 			while((line = reader.readLine()) != null) {
 				lineNo++;
 				if(line.isBlank()) continue;
+				if(p.users.size() + p.errors.size() >= MAX_ROWS) {
+					p.fileError = "한 번에 " + MAX_ROWS + "명까지만 등록할 수 있습니다. 파일을 나눠 올려 주세요.";
+					return p;
+				}
 				String[] cols = line.split(",", -1);
 				if(cols.length != HEADER.length) {
 					p.errors.add(lineNo + "행: 칸 수가 " + HEADER.length + "개가 아닙니다.");
@@ -70,6 +86,9 @@ public class UserCsvParser {
 		if(!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw new IllegalArgumentException("이메일 형식이 올바르지 않습니다.");
 		if(!emails.add(email)) throw new IllegalArgumentException("파일 안에 같은 이메일이 또 있습니다.");
 		if(name.isEmpty()) throw new IllegalArgumentException("이름이 비어 있습니다.");
+		//DB 칸 크기(바이트)를 넘으면 전체 등록이 실패하므로 행 번호와 함께 미리 알려 준다
+		if(email.getBytes(StandardCharsets.UTF_8).length > 100) throw new IllegalArgumentException("이메일이 너무 깁니다.");
+		if(name.getBytes(StandardCharsets.UTF_8).length > 50) throw new IllegalArgumentException("이름이 너무 깁니다. (한글 16자 이내)");
 		if(!role.equals("STUDENT") && !role.equals("TEACHER")) throw new IllegalArgumentException("role 은 STUDENT 또는 TEACHER 입니다.");
 
 		UserDTO u = new UserDTO();
