@@ -104,8 +104,8 @@ public class DataGsmAuthServlet extends HttpServlet {
 			email = find(profile, "email");
 		} catch (Exception e) {
 			e.printStackTrace();
-			String detail = String.valueOf(e.getMessage());
-			fail(req, resp, "DataGSM 인증 서버와 통신하지 못했습니다. (" + detail.substring(0, Math.min(200, detail.length())) + ")");
+			//자세한 원인은 서버 로그에만 남기고 화면에는 내보내지 않는다
+			fail(req, resp, "DataGSM 인증 서버와 통신하지 못했습니다. 잠시 후 다시 시도하세요.");
 			return;
 		}
 		if(email == null) {
