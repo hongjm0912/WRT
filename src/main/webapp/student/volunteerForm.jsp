@@ -189,6 +189,9 @@
 			for(Part p : uploads) {
 				String name = p.getSubmittedFileName() == null ? "" : Paths.get(p.getSubmittedFileName()).getFileName().toString();
 				if(!ALLOWED_EXT.contains(ext(name))) { error = "증빙은 pdf, jpg, jpeg, png 파일만 올릴 수 있습니다."; break; }
+				try (InputStream head = p.getInputStream()) {
+					if(!kr.hs.gsm.test.web.FileCheck.matches(head, ext(name))) { error = name + " 파일의 내용이 확장자와 다릅니다. 원본 사진이나 PDF를 올려 주세요."; break; }
+				}
 			}
 		}
 
@@ -282,6 +285,13 @@
 <title><%= vol == null ? "봉사 등록" : (isDraft ? "봉사 수정" : "봉사 상세") %> - 봉사 활동 관리 서비스</title>
 <link rel="stylesheet" href="<%= ctx %>/css/ui.css">
 <script>
+	//뒤로 가기로 돌아오면 잠근 버튼을 다시 풀어 준다
+	window.addEventListener("pageshow", function(e) {
+		var form = document.getElementById("volForm");
+		if(!e.persisted || !form) return;
+		delete form.dataset.sending;
+		form.querySelectorAll(".ui-form-footer button").forEach(function(b) { b.disabled = false; });
+	});
 	function doAction(action) {
 		var form = document.getElementById("volForm");
 		if(action != "delete" && !form.reportValidity()) return false;
@@ -299,6 +309,10 @@
 		}
 		if(action == "submit" && !confirm("제출하면 수정할 수 없습니다. 제출할까요?")) return false;
 		if(action == "delete" && !confirm("임시저장한 기록을 삭제할까요? 첨부한 증빙도 함께 삭제됩니다.")) return false;
+		//두 번 눌러 같은 기록이 두 번 저장되지 않게 버튼을 잠근다
+		if(form.dataset.sending) return false;
+		form.dataset.sending = "1";
+		form.querySelectorAll(".ui-form-footer button").forEach(function(b) { b.disabled = true; });
 		form.elements["action"].value = action;
 		form.submit();
 		return false;

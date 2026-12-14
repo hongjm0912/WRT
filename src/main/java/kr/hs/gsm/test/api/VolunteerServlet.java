@@ -127,6 +127,9 @@ public class VolunteerServlet extends ApiServlet {
 		int dot = safeName.lastIndexOf('.');
 		String ext = dot < 0 ? "" : safeName.substring(dot + 1).toLowerCase(Locale.ROOT);
 		if(!ALLOWED_EXT.contains(ext)) throw ApiException.badRequest("INVALID_FILE_TYPE", "pdf, jpg, jpeg, png 파일만 올릴 수 있습니다.");
+		try (InputStream head = part.getInputStream()) {
+			if(!kr.hs.gsm.test.web.FileCheck.matches(head, ext)) throw ApiException.badRequest("INVALID_FILE_CONTENT", "파일 내용이 확장자와 다릅니다. 원본 사진이나 PDF 를 올려 주세요.");
+		}
 
 		Path baseDir = uploadDir();
 		String relative = "volunteers/" + id + "/" + System.currentTimeMillis() + "_" + safeName;
