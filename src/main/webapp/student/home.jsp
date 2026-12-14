@@ -162,7 +162,7 @@
 	<div class="ui-alert danger" role="alert">
 		<ui:icon name="alert"/>
 		<div>
-			<b>반려된 기록이 <%= rejectCount %>건 있어요</b>
+			<b>반려된 기록이 <%= rejectCount %>건 있습니다</b>
 			<%= esc(lastRejected.getOrg()) %>(<%= esc(lastRejected.getVolDate()) %>): <%= esc(lastRejected.getRejectReason()) %>
 			<div class="actions"><a class="ui-btn ui-btn-sm" href="<%= ctx %>/student/volunteerForm.jsp?copy=<%= lastRejected.getId() %>">새로 작성해 다시 제출</a></div>
 		</div>
@@ -172,7 +172,7 @@
 	<div class="ui-alert warning">
 		<ui:icon name="file"/>
 		<div>
-			<b>작성 중인 기록이 <%= draftCount %>건 있어요</b>
+			<b>작성 중인 기록이 <%= draftCount %>건 있습니다</b>
 			<%= esc(lastDraft.getOrg()) %>(<%= esc(lastDraft.getVolDate()) %>)을 이어서 작성하고 제출하세요.
 			<div class="actions"><a class="ui-btn ui-btn-sm" href="<%= ctx %>/student/volunteerForm.jsp?id=<%= lastDraft.getId() %>">이어서 작성</a></div>
 		</div>
@@ -184,7 +184,7 @@
 		<div class="ui-card-header">
 			<div>
 				<h2>새 소식 <span class="ui-badge brand"><%= news.size() %></span></h2>
-				<p>마지막으로 확인한 뒤에 처리된 기록이에요.</p>
+				<p>마지막으로 확인한 뒤에 처리된 기록입니다.</p>
 			</div>
 			<form method="post" action="home.jsp">
 				<input type="hidden" name="action" value="seen"/>
@@ -208,8 +208,8 @@
 	<div class="ui-alert success has-mascot">
 		<ui:mascot size="48"/>
 		<div>
-			<b>목표를 달성했어요!</b>
-			이번 학기 <%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES) %>를 모두 채웠어요. 수고했어요.
+			<b>목표 달성</b>
+			이번 학기 <%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES) %>를 모두 채웠습니다.
 		</div>
 	</div>
 <% } %>
@@ -227,8 +227,8 @@
 				<span class="ui-progress-label"><%= ExportServlet.formatMinutes(ExportServlet.VOLUNTEER_GOAL_MINUTES) %></span>
 			</div>
 		</div>
-		<ui:stat label="확인 대기" value='<%= waitCount + "건" %>' hint='<%= waitCount == 0 ? "대기 중인 기록이 없어요" : ExportServlet.formatMinutes(waitMinutes) %>' icon="clock"/>
-		<ui:stat label="반려" value='<%= rejectCount + "건" %>' hint='<%= rejectCount == 0 ? "반려된 기록이 없어요" : "다시 작성이 필요해요" %>' icon="alert" tone="danger"/>
+		<ui:stat label="확인 대기" value='<%= waitCount + "건" %>' hint='<%= waitCount == 0 ? "대기 중인 기록 없음" : ExportServlet.formatMinutes(waitMinutes) %>' icon="clock"/>
+		<ui:stat label="반려" value='<%= rejectCount + "건" %>' hint='<%= rejectCount == 0 ? "반려된 기록 없음" : "다시 작성 필요" %>' icon="alert" tone="danger"/>
 	</div>
 
 	<div class="home-grid">

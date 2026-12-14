@@ -40,7 +40,7 @@
 	</div>
 
 	<div class="ui-stats">
-		<ui:stat label="승인 대기" value='<%= d.getPendingCount() + "건" %>' hint='<%= d.getOldestPendingDays() < 0 ? "밀린 건이 없어요" : d.getOldestPendingDays() == 0 ? "오늘 들어온 건이에요" : "가장 오래된 건 " + d.getOldestPendingDays() + "일 전" %>' icon="clock" tone="brand"/>
+		<ui:stat label="승인 대기" value='<%= d.getPendingCount() + "건" %>' hint='<%= d.getOldestPendingDays() < 0 ? "밀린 건 없음" : d.getOldestPendingDays() == 0 ? "오늘 들어온 건" : "가장 오래된 건 " + d.getOldestPendingDays() + "일 전" %>' icon="clock" tone="brand"/>
 		<ui:stat label="이번 주 등록" value='<%= d.getWeekCount() + "건" %>' hint="임시저장은 제외" icon="inbox"/>
 		<ui:stat label="목표 달성" value='<%= d.getAchievedCount() + "명" %>' hint='<%= "전체 " + d.getStudentCount() + "명 중" %>' icon="check" tone="success"/>
 		<ui:stat label="10시간 미만" value='<%= d.getLowCount() + "명" %>' hint="챙겨 볼 학생" icon="alert" tone="danger"/>
@@ -69,7 +69,7 @@
 			<div class="ui-card-header"><h2>시간이 부족한 학생</h2><a class="ui-link" href="<%= ctx %>/teacher/status?sort=volunteerAsc">전체 보기</a></div>
 			<div class="ui-card-body">
 <% if(d.getLowest().isEmpty()) { %>
-				<ui:empty icon="check" title="모두 목표를 채웠어요"/>
+				<ui:empty icon="check" title="모든 학생이 목표를 달성했습니다"/>
 <% } else { %>
 				<ul class="ui-list">
 <%	for(StudentSummaryDTO s : d.getLowest()) { %>

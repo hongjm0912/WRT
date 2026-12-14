@@ -56,7 +56,7 @@
 		<div class="login-mascot"><ui:mascot size="72"/></div>
 		<div class="login-logo"><span class="login-name">비밀번호 변경</span></div>
 		<p class="lead">
-			<% if(loginUser.isMustChange()) { %>처음 로그인했어요. 나만 아는 새 비밀번호를 정해 주세요.<% } else { %>새 비밀번호를 정해 주세요.<% } %>
+			<% if(loginUser.isMustChange()) { %>첫 로그인입니다. 새 비밀번호를 설정하세요.<% } else { %>새 비밀번호를 설정하세요.<% } %>
 		</p>
 
 		<% if(!msg.isEmpty()) { %>

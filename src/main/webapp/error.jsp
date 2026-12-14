@@ -8,19 +8,19 @@
 	Throwable cause = (Throwable) request.getAttribute("jakarta.servlet.error.exception");
 	int status = code == null ? 500 : code;
 
-	String title = "문제가 생겼어요";
+	String title = "오류가 발생했습니다";
 	String message = "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 	if(DataAccessException.causedBy(cause)) {
 		status = 503;
 		response.setStatus(503);
-		title = "데이터를 불러오지 못했어요";
+		title = "데이터베이스 연결 오류";
 		message = "데이터베이스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
 	} else if(status == 404) {
-		title = "길을 잃었어요";
-		message = "찾는 화면이 없거나 주소가 바뀌었어요.";
+		title = "페이지를 찾을 수 없습니다";
+		message = "주소가 잘못되었거나 변경되었습니다.";
 	} else if(status == 403) {
-		title = "들어갈 수 없는 화면이에요";
-		message = "이 화면을 볼 권한이 없어요.";
+		title = "접근할 수 없습니다";
+		message = "이 화면을 볼 권한이 없습니다.";
 	}
 	String ctx = request.getContextPath();
 %>

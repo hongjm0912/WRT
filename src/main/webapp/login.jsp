@@ -62,7 +62,7 @@
 			<label class="sr-only" for="pwPass">비밀번호</label>
 			<input class="ui-input" type="password" id="pwPass" placeholder="비밀번호" autocomplete="current-password" required/>
 			<button class="ui-btn ui-btn-block" type="submit">로그인</button>
-			<p class="ui-hint">선생님이 등록해 준 이메일과 임시 비밀번호로 처음 로그인해요.</p>
+			<p class="ui-hint">처음에는 선생님이 등록한 이메일과 임시 비밀번호로 로그인합니다.</p>
 		</form>
 
 		<% if(googleReady) { %>
