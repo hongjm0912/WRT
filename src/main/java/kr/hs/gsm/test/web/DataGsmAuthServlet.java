@@ -149,7 +149,7 @@ public class DataGsmAuthServlet extends HttpServlet {
 		if(session != null) session.invalidate();
 		req.getSession(true).setAttribute(ApiServlet.SESSION_USER, user);
 		resp.sendRedirect(req.getContextPath() + (ApiServlet.ROLE_TEACHER.equals(user.getRole())
-				? "/teacher/volunteerInbox.jsp" : "/student/home.jsp"));
+				? "/teacher/home" : "/student/home.jsp"));
 	}//callback()
 
 	//code → access token (JSON 본문)

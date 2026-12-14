@@ -386,3 +386,8 @@ svg.icon { width: 18px; height: 18px; flex: none; }
 	.ui-drawer, .ui-toast { animation: none; }
 	.ui-btn, .ui-dropzone { transition: none; }
 }
+
+/* 목록 안의 이름 + 보조 설명 (교사 홈, 새 소식) */
+.list-who { min-width: 150px; }
+.list-who b { display: block; }
+.list-who small { color: var(--gray-500); }

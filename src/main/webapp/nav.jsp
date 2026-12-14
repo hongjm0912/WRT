@@ -18,6 +18,7 @@
 <nav class="wrt-nav" aria-label="주 메뉴">
 	<div class="wrt-inner">
 <% if(ApiServlet.ROLE_TEACHER.equals(navUser.getRole())) { %>
+		<%= item(ctx, "/teacher/home.jsp", current, "홈") %>
 		<%= item(ctx, "/teacher/volunteerInbox.jsp", current, "봉사 승인함") %>
 		<%= item(ctx, "/teacher/classStatus.jsp", current, "반·학년 현황") %>
 		<%= item(ctx, "/teacher/settings.jsp", current, "명단 설정") %>

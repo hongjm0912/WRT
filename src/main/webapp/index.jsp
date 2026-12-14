@@ -6,6 +6,6 @@
 	UserDTO loginUser = (UserDTO) session.getAttribute(ApiServlet.SESSION_USER);
 	String ctx = request.getContextPath();
 	if(loginUser == null) response.sendRedirect(ctx + "/login.jsp");
-	else if(ApiServlet.ROLE_TEACHER.equals(loginUser.getRole())) response.sendRedirect(ctx + "/teacher/volunteerInbox.jsp");
+	else if(ApiServlet.ROLE_TEACHER.equals(loginUser.getRole())) response.sendRedirect(ctx + "/teacher/home");
 	else response.sendRedirect(ctx + "/student/home.jsp");
 %>

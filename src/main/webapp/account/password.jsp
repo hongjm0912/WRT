@@ -37,7 +37,7 @@
 		} else {
 			loginUser.setMustChange(false);
 			session.setAttribute(ApiServlet.SESSION_USER, loginUser);
-			response.sendRedirect(ctx + (ApiServlet.ROLE_TEACHER.equals(loginUser.getRole()) ? "/teacher/volunteerInbox.jsp" : "/student/home.jsp"));
+			response.sendRedirect(ctx + (ApiServlet.ROLE_TEACHER.equals(loginUser.getRole()) ? "/teacher/home" : "/student/home.jsp"));
 			return;
 		}
 	}

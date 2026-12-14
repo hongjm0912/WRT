@@ -21,9 +21,9 @@ import kr.hs.gsm.test.api.ApiServlet;
  * 역할별 홈·현황 화면 - DAO 로 데이터를 조회해서 request 에 담고 JSP 로 forward
  *   GET /teacher/status   → teacher/classStatus.jsp  반·학년 현황 (기능 4, 담당: 김지유)
  *   GET /teacher/settings → teacher/settings.jsp     명단 설정     (담당: 김지유)
- *   /student/home, /teacher/home 은 류수연 담당 (화면이 생기면 urlPatterns 에 추가)
+ *   GET /teacher/home     → teacher/home.jsp         교사 홈       (담당: 류수연)
  */
-@WebServlet(urlPatterns = {"/teacher/status", "/teacher/settings"})
+@WebServlet(urlPatterns = {"/teacher/status", "/teacher/settings", "/teacher/home"})
 public class HomeServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
@@ -77,6 +77,15 @@ public class HomeServlet extends HttpServlet {
 				}
 			}
 			request.getRequestDispatcher("/teacher/classStatus.jsp").forward(request, response);
+		} else if("/teacher/home".equals(request.getServletPath())) {
+			//③-3 교사 홈: 이번 학기 학생별 시간 + 전체 봉사 기록을 모아 요약
+			String semester = ExportServlet.currentSemester();
+			request.setAttribute("semester", semester);
+			request.setAttribute("dashboard", TeacherDashboard.of(
+					dao.getClassStatus(null, null, semester, "number"),
+					new VolunteerDAO().getVolunteerList(new VolunteerSearchDTO()),
+					java.time.LocalDate.now()));
+			request.getRequestDispatcher("/teacher/home.jsp").forward(request, response);
 		} else {
 			//③-2 명단 설정: 학년·반·검색어로 학생 명단 조회
 			String q = request.getParameter("q");

@@ -18,7 +18,7 @@
 	UserDTO loginUser = (UserDTO) session.getAttribute(ApiServlet.SESSION_USER);
 	if(loginUser != null) {
 		response.sendRedirect(ctx + (ApiServlet.ROLE_TEACHER.equals(loginUser.getRole())
-				? "/teacher/volunteerInbox.jsp" : "/student/home.jsp"));
+				? "/teacher/home" : "/student/home.jsp"));
 		return;
 	}
 
@@ -91,7 +91,7 @@
 
 	function goHome(user) {
 		if(user.mustChange) { location.href = ctx + '/account/password.jsp'; return; }
-		location.href = ctx + (user.role === 'TEACHER' ? '/teacher/volunteerInbox.jsp' : '/student/home.jsp');
+		location.href = ctx + (user.role === 'TEACHER' ? '/teacher/home' : '/student/home.jsp');
 	}
 
 	function pwLogin(e) {
