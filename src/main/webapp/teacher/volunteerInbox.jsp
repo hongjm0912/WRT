@@ -360,7 +360,7 @@
 			<% } %>
 			<div class="ui-card-toolbar">
 				<label class="ui-label" for="rejectReason" style="margin: 0">사유</label>
-				<input class="ui-input bulk-reason" type="text" id="rejectReason" name="rejectReason" maxlength="500" placeholder="반려·승인 취소 시 필수"/>
+				<input class="ui-input bulk-reason" type="text" id="rejectReason" name="rejectReason" maxlength="160" placeholder="반려·승인 취소 시 필수"/>
 				<button class="ui-btn ui-btn-danger" type="button" onclick="doAction('reject')">반려</button>
 				<button class="ui-btn ui-btn-danger ui-btn-ghost" type="button" onclick="doAction('cancel')" title="승인된 기록을 반려로 되돌립니다">승인 취소</button>
 			</div>

@@ -64,11 +64,11 @@
 		<% } %>
 
 		<form method="post" action="password.jsp" class="pw-form" autocomplete="off">
-			<label class="ui-label" for="current">현재(임시) 비밀번호</label>
+			<label class="ui-label" for="current"><%= loginUser.isMustChange() ? "임시 비밀번호" : "현재 비밀번호" %></label>
 			<input class="ui-input" type="password" id="current" name="current" required autocomplete="current-password"/>
 			<label class="ui-label" for="next">새 비밀번호</label>
 			<input class="ui-input" type="password" id="next" name="next" required minlength="8" autocomplete="new-password"/>
-			<p class="ui-hint">8자 이상, 영문과 숫자를 모두 포함하세요.</p>
+			<p class="ui-hint" style="text-align: left">8자 이상, 영문과 숫자를 모두 포함하세요.</p>
 			<label class="ui-label" for="again">새 비밀번호 확인</label>
 			<input class="ui-input" type="password" id="again" name="again" required minlength="8" autocomplete="new-password"/>
 			<button class="ui-btn ui-btn-primary ui-btn-block" type="submit" style="margin-top: 18px">비밀번호 바꾸기</button>
