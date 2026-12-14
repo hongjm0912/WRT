@@ -98,6 +98,8 @@
 			msg = "승인 " + result + "건 완료" + (ids.size() > result ? " / 처리 안 됨 " + (ids.size() - result) + "건 (제출됨 상태가 아닌 기록)" : "");
 		} else if(!has(rejectReason)) {
 			msg = ("cancel".equals(action) ? "승인 취소" : "반려") + " 사유를 입력하세요.";
+		} else if(rejectReason.trim().getBytes(StandardCharsets.UTF_8).length > 500) {
+			msg = "사유가 너무 깁니다. (한글 160자 이내)";
 		} else if("reject".equals(action)) {
 			int result = dao.bulkReject(ids, loginUser.getId(), rejectReason);
 			msg = "반려 " + result + "건 완료" + (ids.size() > result ? " / 처리 안 됨 " + (ids.size() - result) + "건 (제출됨 상태가 아닌 기록)" : "");
@@ -126,6 +128,9 @@
 			dates.put(key, parsed.toString());
 		}
 	}
+	if(dates.size() == 2 && dates.get("fromDate").compareTo(dates.get("toDate")) > 0) warnings.add("시작일이 종료일보다 늦습니다.");
+	Integer min = toInt(filter.get("minMinutes")), max = toInt(filter.get("maxMinutes"));
+	if(min != null && max != null && min > max) warnings.add("최소 시간이 최대 시간보다 큽니다.");
 
 	VolunteerSearchDTO search = new VolunteerSearchDTO();
 	search.setGrade(toInt(filter.get("grade")));

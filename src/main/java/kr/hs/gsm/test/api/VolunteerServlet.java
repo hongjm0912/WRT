@@ -168,6 +168,7 @@ public class VolunteerServlet extends ApiServlet {
 		UserDTO teacher = requireTeacher(req);
 		String reason = str(readJson(req), "reason");
 		if(reason == null) throw ApiException.badRequest("REASON_REQUIRED", "반려 사유를 입력하세요.");
+		if(reason.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 500) throw ApiException.badRequest("REASON_TOO_LONG", "사유가 너무 깁니다. (한글 160자 이내)");
 		VolunteerDTO v = findSubmitted(id);
 		if(new VolunteerDAO().rejectVolunteer(v.getId(), teacher.getId(), reason) == 0) {
 			throw ApiException.conflict("NOT_SUBMITTED", "제출된 기록만 반려할 수 있습니다.");
