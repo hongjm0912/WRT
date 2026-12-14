@@ -391,3 +391,4 @@ svg.icon { width: 18px; height: 18px; flex: none; }
 .list-who { min-width: 150px; }
 .list-who b { display: block; }
 .list-who small { color: var(--gray-500); }
+.news-end { display: flex; align-items: center; gap: 10px; }

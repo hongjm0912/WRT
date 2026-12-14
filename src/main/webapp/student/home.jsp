@@ -158,7 +158,7 @@
 		</div>
 	</div>
 
-<% if(lastRejected != null) { %>
+<% if(lastRejected != null && !news.contains(lastRejected)) { %>
 	<div class="ui-alert danger" role="alert">
 		<ui:icon name="alert"/>
 		<div>
@@ -196,7 +196,12 @@
 <%	for(VolunteerDTO v : news.subList(0, Math.min(5, news.size()))) { %>
 				<li>
 					<span class="list-who"><b><%= esc(v.getOrg()) %></b><small><%= "REJECTED".equals(v.getStatus()) ? "반려 사유: " + esc(v.getRejectReason()) : esc(v.getVolDate()) + " · " + ExportServlet.formatMinutes(v.getMinutes()) %></small></span>
-					<ui:badge text='<%= statusName(v.getStatus()) %>' tone='<%= Html.statusTone(v.getStatus()) %>'/>
+					<span class="news-end">
+<%		if("REJECTED".equals(v.getStatus())) { %>
+						<a class="ui-btn ui-btn-sm" href="<%= ctx %>/student/volunteerForm.jsp?copy=<%= v.getId() %>">다시 제출</a>
+<%		} %>
+						<ui:badge text='<%= statusName(v.getStatus()) %>' tone='<%= Html.statusTone(v.getStatus()) %>'/>
+					</span>
 				</li>
 <%	} %>
 			</ul>
@@ -243,7 +248,7 @@
 				<svg class="home-chart" viewBox="0 0 440 170" role="img" aria-label="월별 봉사 시간">
 					<g stroke="#e4e7ec" stroke-width="1"><path d="M36 20h400M36 60h400M36 100h400M36 140h400"/></g>
 					<g fill="#98a2b3" font-size="11" text-anchor="end">
-						<text x="28" y="24"><%= axis %>h</text><text x="28" y="64"><%= axis * 2 / 3 %>h</text><text x="28" y="104"><%= axis / 3 %>h</text><text x="28" y="144">0</text>
+						<text x="28" y="24"><%= axis %>시간</text><text x="28" y="64"><%= axis * 2 / 3 %>시간</text><text x="28" y="104"><%= axis / 3 %>시간</text><text x="28" y="144">0</text>
 					</g>
 <% for(int i = 0; i < 6; i++) {
 	double hours = monthMinutes[i] / 60.0;
@@ -252,7 +257,7 @@
 					<text x="<%= x + 18 %>" y="160" fill="#667085" font-size="12" text-anchor="middle"><%= months[i] %>월</text>
 <%	if(monthMinutes[i] > 0) { %>
 					<rect x="<%= x %>" y="<%= 140 - h %>" width="36" height="<%= h %>" rx="4" fill="#2563eb"/>
-					<text x="<%= x + 18 %>" y="<%= 140 - h - 8 %>" fill="#344054" font-size="12" font-weight="700" text-anchor="middle"><%= hours == Math.floor(hours) ? String.valueOf((int) hours) : String.format(java.util.Locale.US, "%.1f", hours) %>h</text>
+					<text x="<%= x + 18 %>" y="<%= 140 - h - 8 %>" fill="#344054" font-size="12" font-weight="700" text-anchor="middle"><%= hours == Math.floor(hours) ? String.valueOf((int) hours) : String.format(java.util.Locale.US, "%.1f", hours) %>시간</text>
 <%	}
 } %>
 				</svg>
@@ -271,7 +276,7 @@
 <% } else { %>
 			<div class="ui-table-wrap">
 			<table class="ui-table is-stack">
-				<thead><tr><th>날짜</th><th>기관</th><th>시간</th><th>구분</th></tr></thead>
+				<thead><tr><th>날짜</th><th>기관</th><th>시간</th><th>상태</th></tr></thead>
 				<tbody>
 <%	for(VolunteerDTO v : recent) { %>
 				<tr>
