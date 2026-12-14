@@ -30,7 +30,8 @@
 	List<String> errors = (List<String>) session.getAttribute(UserServlet.ERRORS);
 	session.removeAttribute(UserServlet.MSG);
 	session.removeAttribute(UserServlet.ERRORS);
-	boolean success = msg != null && (msg.endsWith("등록했습니다.") || msg.endsWith("만들었습니다."));
+	boolean success = msg != null && (msg.endsWith("등록했습니다.") || msg.endsWith("만들었습니다.")
+			|| msg.endsWith("수정했습니다.") || msg.endsWith("삭제했습니다."));
 
 	// ②-1 방금 발급한 임시 비밀번호 (내려받거나 숨기기 전까지 보여 줌. DB 에는 암호화된 값만 있어 다시 볼 수 없음)
 	@SuppressWarnings("unchecked")
@@ -64,6 +65,7 @@
 		<ui:pageTitle section="교사" title="명단 설정" description="${pageDescription}"/>
 		<div class="ui-page-actions">
 		<a class="ui-btn" href="<%= ctx %>/user/template.csv"><ui:icon name="download"/>양식 다운로드</a>
+		<button type="button" class="ui-btn" data-student-add><ui:icon name="plus"/>학생 추가</button>
 		<button type="button" class="ui-btn ui-btn-primary" data-open="uploadModal"><ui:icon name="upload"/>명단 업로드</button>
 		</div>
 	</div>
@@ -144,7 +146,7 @@
 		<div class="ui-table-wrap">
 			<table class="ui-table">
 				<thead>
-					<tr><th>학생</th><th>학년·반·번호</th><th>역할</th><th>등록일</th><th><span class="sr-only">비밀번호</span></th></tr>
+					<tr><th>학생</th><th>학년·반·번호</th><th>역할</th><th>등록일</th><th><span class="sr-only">관리</span></th></tr>
 				</thead>
 				<tbody>
 				<% for(UserDTO u : list) {
@@ -157,10 +159,20 @@
 						<td><ui:badge text="학생" tone="brand"/></td>
 						<td class="num muted"><%= Html.esc(u.getCreatedAt() == null ? "" : u.getCreatedAt().substring(0, 10)) %></td>
 						<td>
+							<div style="display: flex; gap: 6px; justify-content: flex-end">
+							<button type="button" class="ui-btn ui-btn-sm" data-student-edit
+								data-id="<%= u.getId() %>" data-email="<%= Html.esc(u.getEmail()) %>" data-name="<%= Html.esc(u.getName()) %>"
+								data-grade="<%= u.getGrade() == null ? "" : u.getGrade() %>" data-class-no="<%= u.getClassNo() == null ? "" : u.getClassNo() %>"
+								data-student-no="<%= u.getStudentNo() == null ? "" : u.getStudentNo() %>">수정</button>
 							<form method="post" action="<%= ctx %>/user/reset" onsubmit="return confirm('<%= Html.esc(u.getName()) %> 학생의 임시 비밀번호를 새로 만들까요? 기존 비밀번호는 쓸 수 없게 됩니다.');">
 								<input type="hidden" name="id" value="<%= u.getId() %>"/>
 								<button class="ui-btn ui-btn-sm" type="submit">비밀번호 재설정</button>
 							</form>
+							<form method="post" action="<%= ctx %>/user/delete" data-confirm="<%= Html.esc(u.getName()) %> 학생을 명단에서 삭제할까요? 봉사 기록이 있는 학생은 삭제되지 않습니다." onsubmit="return confirm(this.getAttribute('data-confirm'));">
+								<input type="hidden" name="id" value="<%= u.getId() %>"/>
+								<button class="ui-btn ui-btn-sm ui-btn-danger" type="submit">삭제</button>
+							</form>
+							</div>
 						</td>
 					</tr>
 				<% } %>
@@ -216,6 +228,48 @@
 	</form>
 </dialog>
 
+<!-- 학생 추가·수정 모달 (id 가 비어 있으면 추가, 있으면 수정) -->
+<dialog class="ui-modal" id="studentModal" aria-labelledby="studentTitle">
+	<form method="post" action="<%= ctx %>/user/save" id="studentForm">
+		<input type="hidden" name="id" id="stId"/>
+		<div class="ui-modal-header">
+			<div>
+				<h2 id="studentTitle">학생 추가</h2>
+				<p id="studentDesc">등록하면 임시 비밀번호가 발급됩니다. 학생은 첫 로그인 때 새 비밀번호를 정합니다.</p>
+			</div>
+			<button type="button" class="ui-btn ui-btn-ghost ui-btn-icon" data-close aria-label="닫기"><ui:icon name="x"/></button>
+		</div>
+		<div class="ui-fields" style="padding: 20px 24px">
+			<div class="ui-field full">
+				<label class="ui-label" for="stEmail">이메일</label>
+				<input class="ui-input" type="email" name="email" id="stEmail" maxlength="100" placeholder="s25001@gsm.hs.kr" required/>
+			</div>
+			<div class="ui-field full">
+				<label class="ui-label" for="stName">이름</label>
+				<input class="ui-input" type="text" name="name" id="stName" maxlength="16" required/>
+			</div>
+			<div class="ui-field">
+				<label class="ui-label" for="stGrade">학년</label>
+				<select class="ui-select" name="grade" id="stGrade" required>
+					<% for(int g = 1; g <= 3; g++) { %><option value="<%= g %>"><%= g %>학년</option><% } %>
+				</select>
+			</div>
+			<div class="ui-field">
+				<label class="ui-label" for="stClass">반</label>
+				<input class="ui-input" type="number" name="classNo" id="stClass" min="1" max="99" required/>
+			</div>
+			<div class="ui-field">
+				<label class="ui-label" for="stNo">번호</label>
+				<input class="ui-input" type="number" name="studentNo" id="stNo" min="1" max="99" required/>
+			</div>
+		</div>
+		<div class="ui-modal-footer">
+			<button type="button" class="ui-btn" data-close>취소</button>
+			<button type="submit" class="ui-btn ui-btn-primary" id="studentSubmit">등록하기</button>
+		</div>
+	</form>
+</dialog>
+
 <% if(success) { %>
 <div class="ui-toast" role="status" id="toast"><ui:icon name="check"/><%= Html.esc(msg) %></div>
 <% } %>
@@ -229,10 +283,37 @@
 		document.querySelectorAll("[data-open]").forEach(function(b) {
 			b.addEventListener("click", function() { modal.showModal(); });
 		});
-		modal.querySelectorAll("[data-close]").forEach(function(b) {
-			b.addEventListener("click", function() { modal.close(); });
+		document.querySelectorAll("dialog.ui-modal").forEach(function(d) {
+			d.querySelectorAll("[data-close]").forEach(function(b) {
+				b.addEventListener("click", function() { d.close(); });
+			});
+			d.addEventListener("click", function(e) { if(e.target === d) d.close(); });	//바깥 누르면 닫기
 		});
-		modal.addEventListener("click", function(e) { if(e.target === modal) modal.close(); });	//바깥 누르면 닫기
+
+		//학생 추가·수정 모달 (같은 폼을 쓰고 id 칸으로 구분)
+		var stModal = document.getElementById("studentModal");
+		function openStudent(b) {
+			var edit = !!b.getAttribute("data-id");
+			document.getElementById("stId").value = edit ? b.getAttribute("data-id") : "";
+			document.getElementById("stEmail").value = edit ? b.getAttribute("data-email") : "";
+			document.getElementById("stName").value = edit ? b.getAttribute("data-name") : "";
+			document.getElementById("stGrade").value = edit ? b.getAttribute("data-grade") : "1";
+			document.getElementById("stClass").value = edit ? b.getAttribute("data-class-no") : "";
+			document.getElementById("stNo").value = edit ? b.getAttribute("data-student-no") : "";
+			document.getElementById("studentTitle").textContent = edit ? "학생 정보 수정" : "학생 추가";
+			document.getElementById("studentDesc").textContent = edit
+				? "반이나 번호가 바뀌었을 때 고칩니다. 봉사 기록은 그대로 남습니다."
+				: "등록하면 임시 비밀번호가 발급됩니다. 학생은 첫 로그인 때 새 비밀번호를 정합니다.";
+			document.getElementById("studentSubmit").textContent = edit ? "저장하기" : "등록하기";
+			stModal.showModal();
+		}
+		document.querySelectorAll("[data-student-add], [data-student-edit]").forEach(function(b) {
+			b.addEventListener("click", function() { openStudent(b); });
+		});
+		document.getElementById("studentForm").addEventListener("submit", function() {
+			var btn = document.getElementById("studentSubmit");
+			setTimeout(function() { btn.disabled = true; }, 0);	//두 번 눌러 중복 등록되지 않도록
+		});
 
 		//파일 선택·끌어다 놓기
 		var drop = document.getElementById("drop"), file = document.getElementById("file");

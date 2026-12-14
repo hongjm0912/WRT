@@ -25,7 +25,7 @@
 | JSON API (`/api/v1/...`) | 완료 | 로그인, 봉사 CRUD, 승인·반려, 명단 업로드, 통계, 엑셀 |
 | 기능 2 봉사 승인함 | 완료 | `teacher/volunteerInbox.jsp` |
 | 기능 4 반·학년 현황 | 완료 | `/teacher/status`(HomeServlet) → `teacher/classStatus.jsp`, 엑셀 `/export/classStatus.xlsx` |
-| 명단 설정 | 완료 | `/teacher/settings`(HomeServlet) → `teacher/settings.jsp`, CSV 업로드 `/user/import`(UserServlet) |
+| 명단 설정 | 완료 | `/teacher/settings`(HomeServlet) → `teacher/settings.jsp`, CSV 업로드 `/user/import`, 학생 한 명 추가·수정 `/user/save`, 삭제 `/user/delete`(UserServlet) |
 | `login.jsp` | 완료 | 구글 로그인 버튼 → `/api/v1/auth/google` → 역할별 홈. `logout.jsp` 포함 |
 | `nav.jsp` 역할별 메뉴 | 완료 | 학생·교사·비로그인별 메뉴, header/footer 공통 스타일 |
 | 기능 1 봉사 등록 화면 | 완료 | `student/volunteerForm.jsp`(등록·상세·수정·삭제, 증빙 3개), `student/myVolunteers.jsp`(상태 탭별 내역) |
@@ -107,6 +107,8 @@ deploy/                     서버 설정·배포 스크립트
 | `VolunteerDAO.getDayMinutes(학생id, "YYYY-MM-DD", 제외할 봉사id)` | 같은 날 봉사 합계(분, 반려 건 제외) — 480분 초과 경고용 |
 | `UserDAO.getStudentSummary(학생id)` | 승인 봉사 누적(분) — 학생 홈 |
 | `UserDAO.getStudentList(학년, 반, 검색어)` | 학생 목록 |
+| `UserDAO.updateStudent(dto)`, `deleteStudent(id)` | 명단 설정의 학생 수정·삭제. 이메일 중복이면 -1, 봉사 기록이 있으면(FK) 삭제 안 됨 |
+| `UserDAO.isStudentNoTaken(학년, 반, 번호, 제외id)`, `countVolunteers(학생id)` | 같은 학년·반·번호 중복 확인, 삭제 전 봉사 기록 수 확인 |
 | `UserDAO.getClassStatus(학년, 반, "2026-2", 정렬)` | 반·학년 현황. 정렬은 `number`(기본) / `volunteer`(많은 순) / `volunteerAsc`(적은 순) |
 
 기능 1 참고:

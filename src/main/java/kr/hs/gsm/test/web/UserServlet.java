@@ -24,9 +24,11 @@ import kr.hs.gsm.test.api.ApiServlet;
  * 명단 설정 (교사) - teacher/settings.jsp 의 [명단 업로드] 폼 (담당: 김지유)
  *   POST /user/import        CSV 업로드 → users 일괄 INSERT → 명단 설정 화면으로 돌아감
  *   GET  /user/template.csv  업로드 양식 다운로드
+ *   POST /user/save          학생 한 명 추가(id 없음) / 수정(id 있음)
+ *   POST /user/delete        학생 한 명 삭제 (봉사 기록이 있으면 막음)
  *   결과 메시지는 세션 importMsg / importErrors 에 잠깐 담고, settings.jsp 가 한 번 보여 준 뒤 지운다.
  */
-@WebServlet(urlPatterns = {"/user/import", "/user/template.csv", "/user/reset", "/user/credentials.csv", "/user/credentials/clear"})
+@WebServlet(urlPatterns = {"/user/import", "/user/template.csv", "/user/reset", "/user/credentials.csv", "/user/credentials/clear", "/user/save", "/user/delete"})
 @MultipartConfig(maxFileSize = 5 * 1024 * 1024, maxRequestSize = 6 * 1024 * 1024)
 public class UserServlet extends HttpServlet {
 	private static final long serialVersionUID = 1L;
@@ -89,6 +91,20 @@ public class UserServlet extends HttpServlet {
 			return;
 		}
 
+		//학생 한 명 추가·수정
+		if("/user/save".equals(request.getServletPath())) {
+			saveStudent(request, session);
+			response.sendRedirect(back);
+			return;
+		}
+
+		//학생 한 명 삭제
+		if("/user/delete".equals(request.getServletPath())) {
+			deleteStudent(request, session);
+			response.sendRedirect(back);
+			return;
+		}
+
 		//학생 비밀번호 재설정: 새 임시 비밀번호를 만들어 한 번만 보여 줌
 		if("/user/reset".equals(request.getServletPath())) {
 			long id = 0;
@@ -145,6 +161,80 @@ public class UserServlet extends HttpServlet {
 		flash(session, msg, errors);
 		response.sendRedirect(back);
 	}//doPost()
+
+	//학생 추가(id 없음)·수정(id 있음). 검사 규칙은 CSV 업로드와 같다.
+	private void saveStudent(HttpServletRequest request, HttpSession session) {
+		long id = parseId(request.getParameter("id"));
+		UserDTO dto;
+		try {
+			dto = UserCsvParser.parseStudent(request.getParameter("email"), request.getParameter("name"),
+					request.getParameter("grade"), request.getParameter("classNo"), request.getParameter("studentNo"));
+		} catch (IllegalArgumentException e) {
+			flash(session, "저장하지 못했습니다. " + e.getMessage(), new ArrayList<String>());
+			return;
+		}
+		UserDAO dao = new UserDAO();
+		String no = dto.getGrade() + "학년 " + dto.getClassNo() + "반 " + dto.getStudentNo() + "번";
+		if(dao.isStudentNoTaken(dto.getGrade(), dto.getClassNo(), dto.getStudentNo(), id)) {
+			flash(session, no + "은 이미 다른 학생이 쓰고 있습니다.", new ArrayList<String>());
+			return;
+		}
+
+		if(id == 0) {	//추가: CSV 업로드와 같은 방법으로 임시 비밀번호를 만들어 등록
+			java.util.Map<String, String> temps = new java.util.LinkedHashMap<String, String>();
+			List<UserDTO> one = new ArrayList<UserDTO>();
+			one.add(dto);
+			if(new CredentialDAO().importWithPasswords(one, temps) == 0) {
+				flash(session, dto.getEmail() + " 은 이미 등록된 이메일입니다.", new ArrayList<String>());
+				return;
+			}
+			List<String[]> creds = new ArrayList<String[]>();
+			creds.add(new String[]{dto.getEmail(), dto.getName(), temps.get(dto.getEmail())});
+			session.setAttribute(CREDS, creds);
+			flash(session, dto.getName() + " 학생을 등록했습니다.", new ArrayList<String>());
+			return;
+		}
+
+		dto.setId(id);
+		int result = dao.updateStudent(dto);
+		if(result == -1) {
+			flash(session, dto.getEmail() + " 은 다른 사람이 쓰고 있는 이메일입니다.", new ArrayList<String>());
+		} else if(result == 0) {
+			flash(session, "수정할 학생을 찾지 못했습니다.", new ArrayList<String>());
+		} else {
+			flash(session, dto.getName() + " 학생 정보를 수정했습니다.", new ArrayList<String>());
+		}
+	}//saveStudent()
+
+	//학생 삭제. 봉사 기록이 있으면 기록이 함께 사라지지 않도록 막는다.
+	private void deleteStudent(HttpServletRequest request, HttpSession session) {
+		long id = parseId(request.getParameter("id"));
+		UserDAO dao = new UserDAO();
+		UserDTO target = id == 0 ? null : dao.getUser(id);
+		if(target == null || !ApiServlet.ROLE_STUDENT.equals(target.getRole())) {
+			flash(session, "삭제할 학생을 찾지 못했습니다.", new ArrayList<String>());
+			return;
+		}
+		int records = dao.countVolunteers(id);
+		if(records > 0) {
+			flash(session, target.getName() + " 학생은 봉사 기록이 " + records + "건 있어 삭제할 수 없습니다. 반·번호가 바뀌었다면 [수정]을 쓰세요.", new ArrayList<String>());
+			return;
+		}
+		int result = dao.deleteStudent(id);
+		if(result == 1) {
+			flash(session, target.getName() + " 학생을 삭제했습니다.", new ArrayList<String>());
+		} else {	//확인한 뒤 그 사이에 기록이 생긴 경우(-1) 등
+			flash(session, target.getName() + " 학생을 삭제하지 못했습니다. 봉사 기록이 있는지 확인하세요.", new ArrayList<String>());
+		}
+	}//deleteStudent()
+
+	private static long parseId(String value) {
+		try {
+			return value == null || value.isBlank() ? 0 : Long.parseLong(value.trim());
+		} catch (NumberFormatException e) {
+			return 0;
+		}
+	}
 
 	//CSV 한 칸 (쉼표·따옴표가 들어 있으면 따옴표로 감쌈)
 	private static String csv(String v) {

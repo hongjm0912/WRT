@@ -177,6 +177,92 @@ public class UserDAO extends ProjectDAO {
 		return count;
 	}//importUsers()
 
+	//같은 학년·반·번호를 쓰는 다른 학생이 있는지 (exceptId 는 수정 중인 본인, 추가할 때는 0)
+	public boolean isStudentNoTaken(int grade, int classNo, int studentNo, long exceptId) {
+		boolean taken = false;
+		try {
+			conn = getConn();
+			ps = conn.prepareStatement("select count(*) from users where role = 'STUDENT' "
+					+ "and grade = ? and class_no = ? and student_no = ? and id <> ?");
+			ps.setInt(1, grade);
+			ps.setInt(2, classNo);
+			ps.setInt(3, studentNo);
+			ps.setLong(4, exceptId);
+			rs = ps.executeQuery();
+			if(rs.next()) taken = rs.getInt(1) > 0;
+		} catch (Exception e) {
+			e.printStackTrace();
+			System.out.println("isStudentNoTaken() Exception!!!");
+			throw new DataAccessException("isStudentNoTaken", e);
+		} finally {
+			dbClose();
+		}
+		return taken;
+	}//isStudentNoTaken()
+
+	//학생 정보 수정 (명단 설정) - 수정 건수 반환, 이메일이 다른 사람과 겹치면 -1
+	public int updateStudent(UserDTO dto) {
+		int count = 0;
+		try {
+			conn = getConn();
+			ps = conn.prepareStatement("update users set email = ?, name = ?, grade = ?, class_no = ?, student_no = ? "
+					+ "where id = ? and role = 'STUDENT'");
+			ps.setString(1, dto.getEmail());
+			ps.setString(2, dto.getName());
+			ps.setInt(3, dto.getGrade());
+			ps.setInt(4, dto.getClassNo());
+			ps.setInt(5, dto.getStudentNo());
+			ps.setLong(6, dto.getId());
+			count = ps.executeUpdate();
+		} catch (Exception e) {
+			if(DataAccessException.isDuplicate(e)) return -1;	//uk_users_email 위반 (finally 의 dbClose 는 그대로 실행됨)
+			e.printStackTrace();
+			System.out.println("updateStudent() Exception!!!");
+			throw new DataAccessException("updateStudent", e);
+		} finally {
+			dbClose();
+		}
+		return count;
+	}//updateStudent()
+
+	//학생의 봉사 기록 수 (삭제 전에 확인 - 기록이 있으면 FK 때문에 지울 수 없음)
+	public int countVolunteers(long studentId) {
+		int count = 0;
+		try {
+			conn = getConn();
+			ps = conn.prepareStatement("select count(*) from volunteers where student_id = ?");
+			ps.setLong(1, studentId);
+			rs = ps.executeQuery();
+			if(rs.next()) count = rs.getInt(1);
+		} catch (Exception e) {
+			e.printStackTrace();
+			System.out.println("countVolunteers() Exception!!!");
+			throw new DataAccessException("countVolunteers", e);
+		} finally {
+			dbClose();
+		}
+		return count;
+	}//countVolunteers()
+
+	//학생 삭제 (명단 설정) - 삭제 건수 반환, 봉사 기록이 남아 있으면(ORA-02292 자식 레코드 존재) -1
+	public int deleteStudent(long id) {
+		int count = 0;
+		try {
+			conn = getConn();
+			ps = conn.prepareStatement("delete from users where id = ? and role = 'STUDENT'");
+			ps.setLong(1, id);
+			count = ps.executeUpdate();
+		} catch (Exception e) {
+			if(e instanceof SQLException && ((SQLException) e).getErrorCode() == 2292) return -1;
+			e.printStackTrace();
+			System.out.println("deleteStudent() Exception!!!");
+			throw new DataAccessException("deleteStudent", e);
+		} finally {
+			dbClose();
+		}
+		return count;
+	}//deleteStudent()
+
 	//학생 요약 (GET /students/{id}/summary, GET /me 합계)
 	public StudentSummaryDTO getStudentSummary(long studentId) {
 		StudentSummaryDTO dto = null;

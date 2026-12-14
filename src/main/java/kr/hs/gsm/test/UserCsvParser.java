@@ -78,6 +78,16 @@ public class UserCsvParser {
 		return p;
 	}//parse()
 
+	//명단 설정 화면에서 학생 한 명을 추가·수정할 때 - CSV 한 줄과 같은 규칙으로 검사 (틀리면 IllegalArgumentException)
+	public static UserDTO parseStudent(String email, String name, String grade, String classNo, String studentNo) {
+		String[] cols = {nz(email), nz(name), "STUDENT", nz(grade), nz(classNo), nz(studentNo)};
+		return parseRow(cols, new HashSet<String>());
+	}
+
+	private static String nz(String s) {
+		return s == null ? "" : s;
+	}
+
 	private static UserDTO parseRow(String[] cols, Set<String> emails) {
 		String email = cols[0].trim().toLowerCase(Locale.ROOT);
 		String name = cols[1].trim();
