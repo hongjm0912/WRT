@@ -60,7 +60,10 @@ public class CredentialDAO extends ProjectDAO {
 		boolean ok = PasswordUtil.verify(password, hash != null ? hash : DUMMY_HASH);
 		if(realEmail == null || hash == null || !ok) return null;
 		UserDTO user = new UserDAO().getUserByEmail(realEmail);
-		if(user != null) user.setMustChange("Y".equals(must));
+		if(user != null) {
+			user.setMustChange("Y".equals(must));
+			user.setHasPassword(true);
+		}
 		return user;
 	}//authenticate()
 

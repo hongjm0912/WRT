@@ -14,6 +14,7 @@
 		<% if(user != null) { %>
 		<div class="wrt-user">
 			<span class="wrt-user-name"><%= Html.esc(user.getName()) %><%= ApiServlet.ROLE_TEACHER.equals(user.getRole()) ? " 선생님" : "" %></span>
+			<% if(user.isHasPassword()) { %><a href="<%= ctx %>/account/password.jsp">비밀번호 변경</a><% } %>
 			<a href="<%= ctx %>/logout.jsp">로그아웃</a>
 		</div>
 		<% } %>

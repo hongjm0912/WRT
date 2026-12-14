@@ -16,6 +16,14 @@ public class UserDTO implements Serializable {
 	private String createdAt;
 	private boolean mustChange;	//임시 비밀번호라 첫 로그인 때 바꿔야 함 (비밀번호 로그인에서만 true)
 
+	private boolean hasPassword;	//이메일·비밀번호로 로그인한 세션 (비밀번호 변경 메뉴를 보여 줄지 판단)
+
+	public boolean isHasPassword() {
+		return hasPassword;
+	}
+	public void setHasPassword(boolean hasPassword) {
+		this.hasPassword = hasPassword;
+	}
 	public boolean isMustChange() {
 		return mustChange;
 	}
