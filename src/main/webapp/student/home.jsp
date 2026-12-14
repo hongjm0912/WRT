@@ -10,6 +10,7 @@
 <%@ page import="kr.hs.gsm.test.api.ApiServlet" %>
 <%@ page import="kr.hs.gsm.test.web.ExportServlet" %>
 <%@ page import="kr.hs.gsm.test.web.Html" %>
+<%@ page import="kr.hs.gsm.test.web.StudentNews" %>
 <%!
 	//화면 3 학생 홈 (C-01, V-03) - 담당: 류수연
 	static String esc(Object value) {
@@ -104,6 +105,27 @@
 	// ⑦ 최근 기록 5건
 	List<VolunteerDTO> recent = all.subList(0, Math.min(5, all.size()));
 	String ctx = request.getContextPath();
+
+	// ⑧ 새 소식: 마지막으로 확인한 뒤 승인·반려된 기록 (확인 시각은 쿠키)
+	String cookieName = "newsSeen" + loginUser.getId();
+	String cookieSeen = null;
+	if(request.getCookies() != null) {
+		for(jakarta.servlet.http.Cookie c : request.getCookies()) if(cookieName.equals(c.getName())) cookieSeen = c.getValue();
+	}
+	List<VolunteerDTO> news = StudentNews.since(all, StudentNews.seenFrom(cookieSeen, java.time.LocalDateTime.now()));
+	if("POST".equals(request.getMethod()) && "seen".equals(request.getParameter("action"))) {
+		String value = StudentNews.cookieValue(news);
+		if(value != null) {
+			jakarta.servlet.http.Cookie seen = new jakarta.servlet.http.Cookie(cookieName, value);
+			seen.setMaxAge(60 * 60 * 24 * 365);
+			seen.setPath(ctx.isEmpty() ? "/" : ctx);
+			seen.setHttpOnly(true);
+			seen.setAttribute("SameSite", "Lax");
+			response.addCookie(seen);
+		}
+		response.sendRedirect(ctx + "/student/home.jsp");
+		return;
+	}
 %>
 <!DOCTYPE html>
 <html lang="ko">
@@ -155,6 +177,31 @@
 			<div class="actions"><a class="ui-btn ui-btn-sm" href="<%= ctx %>/student/volunteerForm.jsp?id=<%= lastDraft.getId() %>">이어서 작성</a></div>
 		</div>
 	</div>
+<% } %>
+
+<% if(!news.isEmpty()) { %>
+	<section class="ui-card" style="margin-bottom: 20px">
+		<div class="ui-card-header">
+			<div>
+				<h2>새 소식 <span class="ui-badge brand"><%= news.size() %></span></h2>
+				<p>마지막으로 확인한 뒤에 처리된 기록이에요.</p>
+			</div>
+			<form method="post" action="home.jsp">
+				<input type="hidden" name="action" value="seen"/>
+				<button class="ui-btn ui-btn-sm" type="submit">모두 확인</button>
+			</form>
+		</div>
+		<div class="ui-card-body">
+			<ul class="ui-list">
+<%	for(VolunteerDTO v : news.subList(0, Math.min(5, news.size()))) { %>
+				<li>
+					<span class="list-who"><b><%= esc(v.getOrg()) %></b><small><%= "REJECTED".equals(v.getStatus()) ? "반려 사유: " + esc(v.getRejectReason()) : esc(v.getVolDate()) + " · " + ExportServlet.formatMinutes(v.getMinutes()) %></small></span>
+					<ui:badge text='<%= statusName(v.getStatus()) %>' tone='<%= Html.statusTone(v.getStatus()) %>'/>
+				</li>
+<%	} %>
+			</ul>
+		</div>
+	</section>
 <% } %>
 
 <% if(done) { %>
